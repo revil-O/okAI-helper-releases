@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.1 (2026-11-28)
+
+- Settings, Privacy: "Look for updates" said "once a day"; the app has looked every hour since 0.5.0 (all languages).
+- Status bar: with a model and the speech engine loaded, the texts give way and the "Unload" buttons stay whole
+  (they were cut off on narrow windows).
+- Windows (preview, not signed; installed by hand): the engines (llama.cpp, and whisper.cpp for speech input, now
+  installable under Engines) are shut off from the network by two Windows firewall rules each, set once with
+  administrator rights; the start page shows the lock per engine. Name lookups (DNS) are not blocked by these rules,
+  the app says so. The engines lie in fixed folders, a reinstall while one runs keeps it whole. Texts speak of this
+  PC, Windows' firewall and the Recycle Bin instead of the Mac (5 languages). The tray icon opens the window on a
+  click. CPU only for now.
+
 ## 0.5.0 (2026-11-28)
 
 - Models are unloaded by themselves after a while without requests, so their memory is free again: 60 minutes by
