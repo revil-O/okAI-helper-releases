@@ -149,6 +149,8 @@ time left).
 </tr>
 </table>
 
+<img src="docs/images/downloads.png" alt="The Downloads page: a model download with progress, rate and time left">
+
 ### Loaded and the guard monitor
 The models in memory with their context and speed and when each unloads itself; the guard monitor in a window of its own (status bar, Loaded, the
 app menu or the menu bar icon).
