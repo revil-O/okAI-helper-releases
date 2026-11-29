@@ -44,82 +44,70 @@ The app speaks **English** · Deutsch · Español · Português (Brasil) · Port
 
 ## Why okAI-helper
 
+<!-- features:en -->
 <table>
 <tr>
 <td width="33%" valign="top">
 
-### <img src="docs/icons/monitor.svg" width="20" height="20" alt=""> Everything on the Mac
-Chats, prompts and answers stay on the Mac. The engines have no network at all; the app itself goes online only to
-search and download models, to install its engines and to look for its own updates, each with a switch of its own.
+### <img src="docs/icons/messages-square.svg" width="20" height="20" alt=""> Chat
+Answers stream in as Markdown, the model's thoughts folded away, a thinking switch for models that know it, prompt profiles for recurring tasks and speech input with whisper.cpp or Parakeet.
 
 </td>
 <td width="33%" valign="top">
 
-### <img src="docs/icons/boxes.svg" width="20" height="20" alt=""> Your models, any folder
-GGUF files and MLX folders on the internal SSD or an external drive, in the layout of Hugging Face and LM Studio (an
-existing LM Studio folder works as it is). A browser for Hugging Face shows what each model can do and whether it
-runs on this Mac before you download.
+### <img src="docs/icons/boxes.svg" width="20" height="20" alt=""> Any model folder
+GGUF files and MLX folders on the internal SSD or an external drive, in the layout of Hugging Face and LM Studio (an existing LM Studio folder works as it is).
 
 </td>
 <td width="33%" valign="top">
 
 ### <img src="docs/icons/cpu.svg" width="20" height="20" alt=""> Knows what fits
-Every model gets a memory plan before it loads: on the GPU when it fits (llama.cpp or MLX), streamed from the SSD
-when it is a mixture of experts bigger than memory, refused when it would freeze the Mac. A guard stops an engine
-that holds more memory than planned.
+Every model gets a memory plan before it loads: on the GPU when it fits (llama.cpp or MLX), streamed from the SSD when it is a mixture of experts bigger than memory, refused when it would freeze the Mac. A guard stops an engine that holds more memory than planned.
 
 </td>
 </tr>
 <tr>
 <td valign="top">
 
-### <img src="docs/icons/messages-square.svg" width="20" height="20" alt=""> For your other tools
-An OpenAI-compatible server (`/v1/chat/completions`, `/v1/embeddings`, `/v1/audio/transcriptions` …) behind a token,
-on this Mac or in your network, limited to the devices you allow. A request loads the model it names. Programs that
-speak MCP use the models as tools at `/mcp` (both MCP generations, 2025-11-25 and 2026-07-28).
+### <img src="docs/icons/hard-drive.svg" width="20" height="20" alt=""> Bigger than memory
+A mixture-of-experts model that does not fit into memory runs on the CPU and reads its weights from the drive while it answers, at full quality: Qwen3-30B-A3B (17 GiB) answers on a 16 GB Mac mini.
 
 </td>
 <td valign="top">
 
-### <img src="docs/icons/gauge.svg" width="20" height="20" alt=""> A guard monitor
-CPU, GPU, memory, drive reads and tokens per second of every loaded model, live, next to what was measured for it on
-this Mac, with the difference in colour.
+### <img src="docs/icons/gauge.svg" width="20" height="20" alt=""> Guard monitor
+CPU, GPU, memory, drive reads and tokens per second of every loaded model, live, next to what was measured for it on this Mac, with the difference in colour.
 
 </td>
 <td valign="top">
 
-### <img src="docs/icons/languages.svg" width="20" height="20" alt=""> Explained, in five languages
-Every setting explains itself on hover; the Tips page explains them in detail with sources. English, German, Spanish
-and Portuguese (Brazil and Portugal).
+### <img src="docs/icons/languages.svg" width="20" height="20" alt=""> Explains itself
+Every setting explains itself on hover; the Tips page explains them in detail with sources. English, German, Spanish and Portuguese (Brazil and Portugal).
 
 </td>
 </tr>
 <tr>
 <td valign="top">
 
-### <img src="docs/icons/timer.svg" width="20" height="20" alt=""> Loads and unloads on demand
-A request loads the model it names; a model without requests is unloaded after a while (60 minutes by default, per
-model, or per request with `ttl` as in LM Studio or `keep_alive` as in Ollama), never while it answers. Programs that
-must not load models get 409 with "Answer only loaded models".
+### <img src="docs/icons/timer.svg" width="20" height="20" alt=""> Loads when asked
+A request loads the model it names; a model without requests is unloaded after a while (60 minutes by default, per model, or per request with `ttl` as in LM Studio or `keep_alive` as in Ollama), never while it answers. Programs that must not load models get 409 with "Answer only loaded models".
 
 </td>
 <td valign="top">
 
-### <img src="docs/icons/download.svg" width="20" height="20" alt=""> Checks before it downloads
-Every search hit says whether it runs on this Mac and, if not, why and what to take instead. Downloads have a page of
-their own and an icon in the status bar. At start the app checks the Mac itself (no engine yet, an Intel processor
-without AVX2, little memory) and says what to do.
+### <img src="docs/icons/download.svg" width="20" height="20" alt=""> Downloads you can follow
+Every search hit says whether it runs on this Mac and, if not, why and what to take instead. Downloads resume, are checked by their SHA-256 and have a page of their own with an icon in the status bar. At start the app checks the Mac itself and says what to do.
 
 </td>
 <td valign="top">
 
-### <img src="docs/icons/monitor.svg" width="20" height="20" alt=""> Windows, as a preview
-Chat, server, MCP and speech input on Windows 10/11 (Intel/AMD and ARM), on the CPU. Every engine is shut off from the
-network by Windows' firewall. Not signed yet and updated by hand. [Windows (preview)](#windows-preview)
+### <img src="docs/icons/monitor.svg" width="20" height="20" alt=""> Mac and Windows
+Apple silicon with Metal and MLX, Intel Macs from 2013 on with the CPU. Windows 10/11 (Intel/AMD and ARM) as a preview: chat, server, MCP and speech input on the CPU, every engine shut off from the network by Windows' firewall; not signed yet.
 
 </td>
 </tr>
 </table>
+<!-- /features -->
 
 ## A tour
 
