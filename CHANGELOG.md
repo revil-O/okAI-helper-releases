@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.5.1 (2026-11-28)
+## 0.5.1 (2026-11-29)
 
 - Settings, Privacy: "Look for updates" said "once a day"; the app has looked every hour since 0.5.0 (all languages).
 - Status bar: with a model and the speech engine loaded, the texts give way and the "Unload" buttons stay whole
