@@ -4,11 +4,12 @@
 
 # okAI-helper
 
-**Language models on your Mac, private and local**<br>
-Chat · Prompt profiles · Speech input · OpenAI-compatible server · MCP server · Models bigger than memory · Models without network · Guard monitor
+**Language models on your Mac (Apple silicon and Intel) and, as a preview, on Windows: private and local**<br>
+Chat · Prompt profiles · Speech input · OpenAI-compatible server · MCP server · Models load and unload on demand · Models bigger than memory · Models without network · Guard monitor
 
 [![Release](https://img.shields.io/github/v/release/revil-O/okAI-helper-releases?label=release&color=c2662d)](https://github.com/revil-O/okAI-helper-releases/releases/latest)
-![macOS](https://img.shields.io/badge/macOS-Apple%20silicon-111?logo=apple&logoColor=white)
+![macOS](https://img.shields.io/badge/macOS-Apple%20silicon%20%7C%20Intel-111?logo=apple&logoColor=white)
+![Windows](https://img.shields.io/badge/Windows-preview-0078D4?logo=windows&logoColor=white)
 ![Electron](https://img.shields.io/badge/Electron-44-47848F?logo=electron&logoColor=white)
 ![Vue](https://img.shields.io/badge/Vue-3.5-42b883?logo=vuedotjs&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)
@@ -93,13 +94,39 @@ and Portuguese (Brazil and Portugal).
 
 </td>
 </tr>
+<tr>
+<td valign="top">
+
+### <img src="docs/icons/timer.svg" width="20" height="20" alt=""> Loads and unloads on demand
+A request loads the model it names; a model without requests is unloaded after a while (60 minutes by default, per
+model, or per request with `ttl` as in LM Studio or `keep_alive` as in Ollama), never while it answers. Programs that
+must not load models get 409 with "Answer only loaded models".
+
+</td>
+<td valign="top">
+
+### <img src="docs/icons/download.svg" width="20" height="20" alt=""> Checks before it downloads
+Every search hit says whether it runs on this Mac and, if not, why and what to take instead. Downloads have a page of
+their own and an icon in the status bar. At start the app checks the Mac itself (no engine yet, an Intel processor
+without AVX2, little memory) and says what to do.
+
+</td>
+<td valign="top">
+
+### <img src="docs/icons/monitor.svg" width="20" height="20" alt=""> Windows, as a preview
+Chat, server, MCP and speech input on Windows 10/11 (Intel/AMD and ARM), on the CPU. Every engine is shut off from the
+network by Windows' firewall. Not signed yet and updated by hand. [Windows (preview)](#windows-preview)
+
+</td>
+</tr>
 </table>
 
 ## A tour
 
 ### Start
 Engines, memory, the library and the server at a glance. The app installs its engines itself (llama.cpp, MLX, MLX
-vision, Parakeet), at fixed versions checked by their checksums.
+vision, Parakeet), at fixed versions checked by their checksums. When something limits this Mac (no engine yet, an
+Intel Mac, the GPU switched off, little memory), a card says what to do.
 
 <img src="docs/images/start.png" alt="Start page">
 
@@ -123,7 +150,9 @@ task, eleven templates. Chosen in the chat, and on the server as `model@profile`
 ### Models and Hugging Face
 The library as a table: architecture, parameters, format, quantization, size and where each model runs. The Hugging
 Face search shows downloads, likes, licence, context and abilities; the details read the model's real shape from a few
-MB of its header and say for every file whether it fits this Mac. Downloads resume and are checked by their SHA-256.
+MB of its header and say for every file whether it fits this Mac; each search hit says whether it runs here. Downloads
+resume, are checked by their SHA-256 and have a page of their own, with an icon in the status bar (count, progress and
+time left).
 
 <table>
 <tr>
@@ -133,7 +162,7 @@ MB of its header and say for every file whether it fits this Mac. Downloads resu
 </table>
 
 ### Loaded and the guard monitor
-The models in memory with their context and speed; the guard monitor in a window of its own (status bar, Loaded, the
+The models in memory with their context and speed and when each unloads itself; the guard monitor in a window of its own (status bar, Loaded, the
 app menu or the menu bar icon).
 
 <table>
@@ -177,14 +206,16 @@ As macOS, or chosen in the settings.
 
 ## Quick start
 
-1. [Download the DMG](https://github.com/revil-O/okAI-helper-releases/releases/latest), open it and drag okAI-helper to
-   Applications. It is signed with a Developer ID and notarized by Apple.
+1. [Download the DMG](https://github.com/revil-O/okAI-helper-releases/releases/latest) for your Mac (`arm64` for Apple
+   silicon, `x64` for Intel), open it and drag okAI-helper to Applications. It is signed with a Developer ID and
+   notarized by Apple. Windows: see [Windows (preview)](#windows-preview).
 2. **Start → Engines:** install llama.cpp (and MLX for MLX models).
 3. **Models → Search:** find a model that runs on this Mac, download it, then **Load** it and ask in the **Chat**.
 4. Optional: **Server** on, copy the token, and use the models from other programs.
 
-The app looks for a newer version once a day (Settings → Privacy and network), and updates itself after checking the
-download's checksum, signature and notarization.
+The app looks for a newer version every hour (Settings → Privacy and network), and updates itself after checking the
+download's checksum, signature and notarization; never while it is at work (a model answers or loads, a download or
+an engine installation runs).
 
 ## Requirements
 
@@ -205,6 +236,20 @@ download's checksum, signature and notarization.
 
 On the first start macOS asks whether okAI-helper may access files on a removable volume when a model folder lies on
 an external drive. Allow it, or the models there are not read.
+
+### Windows (preview)
+
+`okAI-helper-X.Y.Z-win-x64.exe` (Intel/AMD) or `okAI-helper-X.Y.Z-win-arm64.exe` (Windows on ARM) from the
+[release page](https://github.com/revil-O/okAI-helper-releases/releases/latest), for Windows 10 and 11; tested in a
+Windows 11 ARM virtual machine, not yet on real PCs.
+
+- Chat, prompt profiles, the server and MCP with llama.cpp on the CPU (no GPU builds yet); speech input with
+  whisper.cpp, installed under *Start → Engines*. MLX and Parakeet exist on the Mac only.
+- **Network lock:** each engine program gets two Windows firewall rules (in and out), set once with administrator
+  rights (Windows asks); the app checks them before every engine start and starts none without them. Name lookups
+  (DNS) go through Windows' DNS Client service and are **not** blocked by these rules (measured), so the lock is weaker
+  than the Mac's sandbox; the app says so.
+- **Not signed yet:** SmartScreen warns ("More info" → "Run anyway"). New versions are installed by hand for now.
 
 ## Big models on small Macs
 
@@ -295,6 +340,12 @@ curl http://127.0.0.1:1235/v1/chat/completions \
 ```
 
 Model ids are listed by `GET /v1/models` and shown on the Models page.
+
+A request loads the model it names and unloads the one before if memory is short. `"ttl": 300` (seconds, as in LM
+Studio) or `"keep_alive": "10m"` (as in Ollama; `0` unloads right after the answer, a negative value never) set how
+long it stays loaded without requests; otherwise the model's or the app's time applies (60 minutes by default). With
+*Answer only loaded models* on, a request for a model that is not loaded gets 409. A streamed request that has to wait
+for its model gets `: loading` comments, so the program does not give up.
 
 ### MCP
 
