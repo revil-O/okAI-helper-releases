@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.2 (2026-12-01)
+
+- Server: Claude Code works with a local GGUF model. `POST /v1/messages` and `/v1/messages/count_tokens` (Anthropic's
+  format) go to llama.cpp with loading on demand, `ttl`/`keep_alive` and the server log as the other endpoints; the
+  token is also taken as `x-api-key`; an MLX model is refused with a clear message before it loads; errors come in
+  Anthropic's format; pictures and documents by address are refused. Guide: docs/CLAUDE_CODE.md (also on the website).
+- Server log: a request with Anthropic's `x-api-key` now counts as "Token right" or "Wrong token".
+
 ## 0.5.1 (2026-11-29)
 
 - Settings, Privacy: "Look for updates" said "once a day"; the app has looked every hour since 0.5.0 (all languages).

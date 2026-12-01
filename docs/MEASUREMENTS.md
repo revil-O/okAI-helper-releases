@@ -601,3 +601,58 @@ CPU with Accelerate's BLAS, 2 threads), unsloth's Qwen3 GGUFs (SHA-256 checked):
 
 Generation falls about in proportion to the file size (memory bandwidth): tokens/s × GiB stays near 16–17 on this Mac.
 Newer Intel Macs with more cores are faster; not measured here.
+
+## Just-in-time TTL and cold start (0.5.0), 2026-11-26
+
+Mac mini M4 16 GB, test DMG 97f8e53, a script against the test app's server (with the token). `ttl: 20`: the model was
+unloaded after 30 s (the check runs every 30 s); `keep_alive: 0`: unloaded after the answer (gone after 3 s);
+`keep_alive: -1`: no unload time; no field: the app's default of 60 min. "Answer only loaded models": 409 for another
+model, 200 for the loaded one. Cold start as a stream (nothing loaded): Qwen3-4B-4bit (MLX) sent its first bytes after
+1.5 s as the SSE comment `: loading` (one comment) and answered in full; Qwen3-0.6B Q4_K_M (llama.cpp b12131) gave its
+first token after 0.56 s (no comment needed). The time to MLX's first token was not captured by the script (open).
+
+## Claude Code over /v1/messages, with and without the attribution block (0.5.2), 2026-11-30
+
+Mac mini M4 16 GB, test DMG 20bd02d, Qwen3-8B Q4_K_M (llama.cpp b12131, context 32768, loaded before the runs), Claude
+Code 2.1.326 on another Mac through an SSH tunnel (`ANTHROPIC_AUTH_TOKEN`, `CLAUDE_CODE_MAX_CONTEXT_TOKENS=32768`, an
+empty `CLAUDE_CONFIG_DIR`). Two tasks, each in a fresh folder: "Answer only with: Hallo aus okAI" and "Replace the word
+alt with neu in notiz.txt" (`--allowedTools Read,Edit`); each with `CLAUDE_CODE_ATTRIBUTION_HEADER=0` and without it,
+two rounds. Per request the server log gives the time and the tokens: in Anthropic's format llama-server reports as
+`input_tokens` only the prompt tokens it had to compute anew, the cached ones apart (`cache_read_input_tokens`,
+llama.cpp b9660 tools/server/server-task.cpp).
+
+| Task | Attribution block | Round 1 | Round 2 |
+| --- | --- | --- | --- |
+| Hallo | off (`=0`) | 85 s, 1 request, 11,326 new | 91 s, 1 request, 11,326 new |
+| Hallo | on (default) | 91 s, 1 request, 11,354 new | 89 s, 1 request, 11,354 new |
+| File | off (`=0`) | 563 s, 5 requests, **not changed** | 274 s, 3 requests, changed |
+| File | on (default) | 539 s, 5 requests, changed | 375 s, 3 requests, changed |
+
+New tokens of the file task's requests after the first: off 1,405 / 3,114 / 1,448 / 2,964 and 1,503 / 3,126; on 1,501 /
+**11,999** / 1,418 / 2,653 and 1,501 / **12,112**. With the block on, one request per task had its whole prompt computed
+again (about 12,000 tokens, 109 and 140 s); with it off, never. The first request of every run computes the whole
+prompt (about 11,300 tokens, 77–90 s): Claude Code's system prompt names the folder, which differed per run, so nothing
+was reused across runs.
+
+Result: `CLAUDE_CODE_ATTRIBUTION_HEADER=0` saves a full recompute of the prompt now and then (about 100 s each on this
+Mac); the guide recommends it. Two rounds only: the times scatter much with the model's own path (3 or 5 requests), and
+one of eight runs did not change the file (the model answered without editing). The floor is the first request:
+about 80 s on a 16 GB Mac mini before Claude Code answers anything.
+
+### The same with Qwen3-14B on an M2 with 24 GB, 2026-11-30
+
+MacBook with Apple M2 and 24 GB, Qwen3-14B Q4_K_M (unsloth, 9.0 GB, SHA-256 checked), llama-server b12131 started
+by hand with the app's arguments (`-c 32768 --jinja --cache-ram 2048 -ngl 999`, no window on this Mac, the gateway was
+checked on the mini), the same eight runs. Not a quiet machine: other programs ran on it at the same time.
+
+| Task | Attribution block | Round 1 | Round 2 |
+| --- | --- | --- | --- |
+| Hallo | off (`=0`) | 216 s, 11,312 new | 238 s, 11,312 new |
+| Hallo | on (default) | 269 s, 11,340 new | 233 s, 11,340 new |
+| File | off (`=0`) | 1,018 s, 5 requests, changed | 714 s, 3 requests, changed |
+| File | on (default) | 1,117 s, 3 requests, **not changed** | 970 s, 3 requests, changed |
+
+The prompt runs at about 55 tokens/s here (11,312 tokens in 196–225 s), against about 140 on the mini with the 8B
+model. Again, with the block on, one request per file task computed its whole prompt anew (12,145 and 12,129 tokens,
+220–243 s); with it off, never. The bigger model did not do the task more reliably (one of four file runs unchanged,
+as with the 8B) and was three to four times slower: on a 24 GB M2 a 14B model is no gain for Claude Code.

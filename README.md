@@ -354,6 +354,12 @@ profiles also come as MCP prompts. Check it with the official MCP Inspector:
 Step by step, with examples for Claude Code, VS Code, Cursor, Continue, LM Studio and Open WebUI and help when
 something does not work: [docs/MCP.md](docs/MCP.md) ([Deutsch](docs/MCP.de.md)).
 
+### Claude Code with a local model
+
+`POST /v1/messages` (and `/v1/messages/count_tokens`) speaks Anthropic's format, so Claude Code can work with a GGUF
+model on your Mac (`ANTHROPIC_BASE_URL=http://127.0.0.1:1235`, the token as `ANTHROPIC_AUTH_TOKEN`). Setup, honest
+expectations and help: [docs/CLAUDE_CODE.md](docs/CLAUDE_CODE.md) ([Deutsch](docs/CLAUDE_CODE.de.md)).
+
 ## Licence
 
 [PolyForm Noncommercial 1.0.0](LICENSE). Free for non-commercial use.
