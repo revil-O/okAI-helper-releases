@@ -240,6 +240,8 @@ Windows 11 ARM virtual machine, not yet on real PCs.
   (DNS) go through Windows' DNS Client service and are **not** blocked by these rules (measured), so the lock is weaker
   than the Mac's sandbox; the app says so.
 - **Not signed yet:** SmartScreen warns ("More info" → "Run anyway"). New versions are installed by hand for now.
+- **Install folder:** the installer does not ask for a folder; it installs for the current user into
+  `%LOCALAPPDATA%\Programs\okAI-helper`.
 
 ## Big models on small Macs
 
