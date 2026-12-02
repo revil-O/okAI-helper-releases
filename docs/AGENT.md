@@ -28,7 +28,7 @@ Turn the agent off again with **Agent: off** in the same list; the chat is then 
 | `read_file` | reads a text file (up to 100,000 characters) | no |
 | `search_files` | finds text in the files (at most 50 hits; hidden folders and `node_modules` are skipped) | no |
 | `write_file` | writes a new file or replaces one (up to 1 MB) | yes, with a preview |
-| `edit_file` | replaces one exact piece of text in a file | yes, with a preview of the changed lines |
+| `edit_file` | replaces one exact piece of text in a file (up to 1 MB) | yes, with a preview of the changed lines |
 | `run_command` | runs a command in the folder (Mac only) | yes, every command |
 
 Every step shows up under the answer with its result; the output of a command opens with **Output**. After at most 10
@@ -46,8 +46,8 @@ rounds of tool calls the agent stops and says so.
   **Stop** ends the command and everything it started. They cannot install login items in `~/Library/LaunchAgents`.
 - **Be aware:** a command can read and change **all your files**, not only the folder; only the network is blocked.
   Read a command before you run it: the box shows all of it, and a command with control or invisible characters is
-  refused before you are asked. Background programs a command started keep running after it ends (without
-  network).
+  refused before you are asked. Programs a command left running in the background end with it; only a program that
+  starts a session of its own (POSIX `setsid()`) can keep running, without network.
 - **Links.** A link in an agent's answer shows its address next to it: a model that read something secret could put
   it into an address.
 - **macOS:** a folder you pick in the open dialog is allowed by that choice. Measured on macOS 27 (Mac mini, folder

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.2 (2026-12-02)
+
+- Chat agent: programs a command leaves running in the background end with it (only a program that starts a session of
+  its own can keep running, without network); once a working folder is removed under Settings, a running agent's every
+  further tool call is refused, also a change it was still asking about (a command already running goes on); the agent
+  gets the full 10 rounds of tool calls (it stopped after 9); `write_file` and `edit_file` refuse a file of more than
+  1 MB, as the guide says.
+
 ## 0.6.1 (2026-12-02)
 
 - Chat: an agent. Choose a folder next to the model (*Agent: off → Choose a folder …*, through macOS's open dialog) and

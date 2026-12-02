@@ -29,7 +29,7 @@ Mit **Agent: aus** in derselben Liste schaltest du ihn wieder ab; dann ist der C
 | `read_file` | liest eine Textdatei (bis 100.000 Zeichen) | nein |
 | `search_files` | sucht Text in den Dateien (höchstens 50 Treffer; versteckte Ordner und `node_modules` bleiben außen vor) | nein |
 | `write_file` | schreibt eine neue Datei oder ersetzt eine (bis 1 MB) | ja, mit Vorschau |
-| `edit_file` | ersetzt genau eine Textstelle in einer Datei | ja, mit Vorschau der geänderten Zeilen |
+| `edit_file` | ersetzt genau eine Textstelle in einer Datei (bis 1 MB) | ja, mit Vorschau der geänderten Zeilen |
 | `run_command` | startet einen Befehl im Ordner (nur Mac) | ja, jeden Befehl |
 
 Jeder Schritt steht mit seinem Ergebnis unter der Antwort; die Ausgabe eines Befehls klappt unter **Ausgabe** auf. Nach
@@ -48,8 +48,8 @@ höchstens 10 Runden Werkzeug-Aufrufe hört der Agent auf und sagt das.
   kann er nicht anlegen.
 - **Wichtig:** Ein Befehl kann **alle deine Dateien** lesen und ändern, nicht nur den Ordner; gesperrt ist nur das Netz.
   Lies einen Befehl, bevor du ihn startest: Das Feld zeigt ihn ganz, und ein Befehl mit Steuer- oder unsichtbaren
-  Zeichen wird abgelehnt, bevor du gefragt wirst. Hintergrundprogramme, die ein Befehl gestartet hat, laufen nach seinem Ende
-  weiter (ohne Netz).
+  Zeichen wird abgelehnt, bevor du gefragt wirst. Programme, die ein Befehl im Hintergrund gestartet hat, enden mit ihm;
+  nur ein Programm, das eine eigene Sitzung startet (POSIX `setsid()`), kann weiterlaufen, ohne Netz.
 - **Links.** Ein Link in einer Antwort des Agenten zeigt seine Adresse daneben: Ein Modell, das etwas Geheimes gelesen
   hat, könnte es in eine Adresse packen.
 - **macOS:** Ein Ordner, den du im Öffnen-Dialog wählst, ist mit dieser Wahl freigegeben. Gemessen auf macOS 27 (Mac
