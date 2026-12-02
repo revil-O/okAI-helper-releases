@@ -672,3 +672,23 @@ Mac mini M4 16 GB, Qwen3-8B Q4_K_M (llama.cpp, context 16384), a test folder on 
 Before the short note in the system prompt (121ab27: change files with `edit_file`, do not only show the new text) the
 same model showed the fix as text in the answer and changed nothing. A folder chosen in the open dialog (`~/Downloads`)
 was readable without any further prompt from macOS, also after the app restarted.
+
+## Metal memory beside the weights: compute buffer and the views of big models (memory plan), 2026-12-02
+
+Mac mini M4 16 GB, llama-server b9660 with `-ngl 999 -lv 4` (its memory breakdown), only started and stopped. Metal:
+`maxBufferLength` 9534832640 bytes, `recommendedMaxWorkingSetSize` 12713115648 (3/4; the M2 with 24 GB: 14302248960 of
+19069665280, also 3/4).
+
+| Model (weights on Metal) | Context | KV | Compute buffer | Beyond model + KV + compute |
+| --- | --- | --- | --- | --- |
+| Qwen3-8B Q4_K_M (4789 MiB) | 4096 / 8192 / 16384 | 576 / 1152 / 2304 MiB | 92 / 96 / 104 MiB | 0 |
+| Ministral-3-8B Q4_K_M (4950 MiB) | 4096 / 16384 | 544 / 2176 MiB | 104 / 116 MiB | 0 |
+| Gemma-3-12B QAT Q4_K_XL (7082 MiB) | 4096 / 8192 | 1536 / 1952 MiB | 113 / 118 MiB | 0 |
+| SteuerLLM 28B mix2 IQ2_M (10833 MiB), q8_0 KV | 2048 / 4096 | 204 / 408 MiB | 222 / 224 MiB | **525 MiB** |
+| the same | 5120 / 7168 | 510 / 714 MiB | 225 / 227 MiB | Insufficient Memory |
+
+Flash attention on or auto made no difference here. The compute buffer stays far under the plan's 0.5 GiB. The 525 MiB
+come from Metal's buffer limit: a model bigger than `maxBufferLength` is mapped as views that overlap by its largest
+tensor plus one page (llama.cpp ggml-metal-device.m, b9660); SteuerLLM's largest tensor is 525.00 MiB (read from its
+tensor list). The memory plan counts this overlap since then.
+

@@ -43,7 +43,9 @@ rounds of tool calls the agent stops and says so.
   reloading the window counts as **Decline**.
 - **Every command waits for you**, with the folder it runs in. Commands run in macOS's sandbox **without network**
   (like the engines), with a fresh shell (`zsh -f`, a fixed `PATH`, none of your shell files), at most 120 seconds;
-  **Stop** ends the command and everything it started. They cannot install login items in `~/Library/LaunchAgents`.
+  **Stop** ends the command and everything it started. Before the first command the app checks that the sandbox really
+  blocks the network; if it does not, the agent gets no commands and the chat says so. Commands cannot install login
+  items in `~/Library/LaunchAgents`.
 - **Be aware:** a command can read and change **all your files**, not only the folder; only the network is blocked.
   Read a command before you run it: the box shows all of it, and a command with control or invisible characters is
   refused before you are asked. Programs a command left running in the background end with it; only a program that

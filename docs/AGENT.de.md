@@ -44,7 +44,8 @@ höchstens 10 Runden Werkzeug-Aufrufe hört der Agent auf und sagt das.
   sie neu lesen. Chat stoppen, Fenster schließen oder neu laden zählt als **Ablehnen**.
 - **Jeder Befehl wartet auf dich**, mit dem Ordner, in dem er läuft. Befehle laufen in der Sandbox von macOS **ohne
   Netz** (wie die Engines), mit einer frischen Shell (`zsh -f`, fester `PATH`, ohne deine Shell-Dateien), höchstens 120
-  Sekunden; **Stopp** beendet den Befehl und alles, was er gestartet hat. Startobjekte in `~/Library/LaunchAgents`
+  Sekunden; **Stopp** beendet den Befehl und alles, was er gestartet hat. Vor dem ersten Befehl prüft die App, dass die
+  Sandbox das Netz wirklich sperrt; hält sie nicht, bekommt der Agent keine Befehle, und der Chat sagt das. Startobjekte in `~/Library/LaunchAgents`
   kann er nicht anlegen.
 - **Wichtig:** Ein Befehl kann **alle deine Dateien** lesen und ändern, nicht nur den Ordner; gesperrt ist nur das Netz.
   Lies einen Befehl, bevor du ihn startest: Das Feld zeigt ihn ganz, und ein Befehl mit Steuer- oder unsichtbaren

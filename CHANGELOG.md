@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.3 (2026-12-02)
+
+- Chat agent: commands are offered only after a check that the sandbox really blocks the network (as for the engines);
+  if it does not hold, the agent works with files only and the chat says so.
+- Memory plan: a GGUF model bigger than Metal's largest buffer (3/4 of its working set: 8.9 GiB on a 16 GB Mac) is
+  mapped by llama.cpp as overlapping parts, which costs Metal the size of the model's largest tensor once more. The plan
+  now counts it (read from the file's tensor list), so such a model is no longer put on the GPU when it would fail
+  with "Insufficient Memory" (SteuerLLM 28B: 525 MiB, from 5120 tokens on a 16 GB Mac mini). MLX models and split GGUF
+  models whose files each fit are not affected.
+- Chat agent: a file whose text starts with "error:" (a log, for example) no longer shows as a failed step when the agent
+  reads it; whether a step failed now comes from the tool itself.
+
 ## 0.6.2 (2026-12-02)
 
 - Chat agent: programs a command leaves running in the background end with it (only a program that starts a session of
