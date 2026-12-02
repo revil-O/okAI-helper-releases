@@ -656,3 +656,19 @@ The prompt runs at about 55 tokens/s here (11,312 tokens in 196–225 s), agains
 model. Again, with the block on, one request per file task computed its whole prompt anew (12,145 and 12,129 tokens,
 220–243 s); with it off, never. The bigger model did not do the task more reliably (one of four file runs unchanged,
 as with the 8B) and was three to four times slower: on a 24 GB M2 a 14B model is no gain for Claude Code.
+
+## The agent in the app's chat (0.6.1), 2026-12-01
+
+Mac mini M4 16 GB, Qwen3-8B Q4_K_M (llama.cpp, context 16384), a test folder on the external SSD with `src/rechner.py`
+(`add` subtracts) and a unit test for it; the app driven over its debug port, every confirmation answered by the script.
+
+| Task (test DMG) | Steps | Result | Time |
+| --- | --- | --- | --- |
+| "Fix the add function in src/rechner.py" (121ab27), 3 runs | `read_file` → `edit_file` → Apply | file right (`return a + b`) 3 of 3 | 54, 64, 70 s |
+| a follow-up without tools: "what was the second line before?" (121ab27) | none | `return a - b`, from the steps kept with the answer | – |
+| "Run the tests" (fce4d0d) | `list_dir` → `run_command python3 -m unittest discover` → Run | the failing test and the cause (−1 instead of 5) explained right | 85 s |
+| "Fetch https://example.com with curl" (fce4d0d) | `run_command curl …` → Run | `Could not resolve host`: the sandbox holds; the model blamed the network, not the sandbox | 38 s |
+
+Before the short note in the system prompt (121ab27: change files with `edit_file`, do not only show the new text) the
+same model showed the fix as text in the answer and changed nothing. A folder chosen in the open dialog (`~/Downloads`)
+was readable without any further prompt from macOS, also after the app restarted.

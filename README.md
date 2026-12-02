@@ -50,7 +50,7 @@ The app speaks **English** · Deutsch · Español · Português (Brasil) · Port
 <td width="33%" valign="top">
 
 ### <img src="docs/icons/messages-square.svg" width="20" height="20" alt=""> Chat
-Answers stream in as Markdown, the model's thoughts folded away, a thinking switch for models that know it, prompt profiles for recurring tasks and speech input with whisper.cpp or Parakeet.
+Answers stream in as Markdown, the model's thoughts folded away, a thinking switch for models that know it, prompt profiles for recurring tasks and speech input with whisper.cpp or Parakeet. As an agent (GGUF models) it reads, searches and changes the files of one folder you choose and runs commands there on a Mac, each change and command only after your yes, commands in macOS's sandbox without network.
 
 </td>
 <td width="33%" valign="top">
@@ -318,6 +318,15 @@ is open (about 2 % of one core on a Mac mini M4) and stops when it closes.
 CPU and drive figures per process come from `proc_pid_rusage` (the small helper `okai-probe`), GPU time per process from
 the Metal clients in `ioreg`; neither needs administrator rights. The GPU keys are not documented by Apple: if they
 change, the GPU column shows "–" and the rest keeps working.
+
+## The agent in the chat
+
+Pick a folder in the chat (*Agent: off → Choose a folder …*) and a GGUF model works with the files in it: it lists,
+reads and searches by itself; every change shows a preview of the changed lines and waits for *Apply*, every command
+waits for *Run*. Paths outside the folder are refused, commands run in macOS's sandbox without network, at most 120
+seconds (Mac only; on Windows the file tools only). A command can still read and change all your files, so read it
+before you run it. Setup, what a small model manages and help: [docs/AGENT.md](docs/AGENT.md)
+([Deutsch](docs/AGENT.de.md)).
 
 ## Using the server
 

@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.6.1 (2026-12-02)
+
+- Chat: an agent. Choose a folder next to the model (*Agent: off → Choose a folder …*, through macOS's open dialog) and
+  a GGUF model lists, reads and searches the files in it by itself; it changes a file only after you saw the changed
+  lines and chose *Apply*. On a Mac it also runs commands there (such as your tests), each after *Run*, in macOS's
+  sandbox without network, with a fresh shell, at most 120 seconds; *Stop* ends the command and what it started. Paths
+  outside the folder and links leading out are refused; a file that changed while you were asked is not written. The
+  steps and a command's output show under the answer and go along with the next question. Remembered folders under
+  Settings → Chat agent: working folders. On Windows the file tools only. Guide: docs/AGENT.md (also on the website).
+  The confirmation shows the whole command, wrapped; commands with control, direction or invisible characters are
+  refused. Links in an agent's answer show their address. On Windows, reserved names (`CON`, `NUL`, `COM1` …) and names
+  ending in a space or period are refused.
+- Server log and statistics: on `/v1/messages` (Claude Code) the prompt tokens taken from llama.cpp's cache count too,
+  as `prompt_tokens` do on the OpenAI endpoints (llama.cpp reports them apart in Anthropic's format).
+- Server page: the token hint names `x-api-key` too (Anthropic's clients such as Claude Code), 5 languages.
+- Hugging Face search: MTP heads stored apart under a model's name (such as `…-FastMTP-32K.gguf`, 0.9 GB beside a 27B
+  model) no longer make the model look small; the details read the file header (fewer tensors than layers, or Gemma 4's
+  assistant) and mark such files as draft heads. Whole models named `…-MTP.gguf` stay models.
+
 ## 0.5.2 (2026-12-01)
 
 - Server: Claude Code works with a local GGUF model. `POST /v1/messages` and `/v1/messages/count_tokens` (Anthropic's
