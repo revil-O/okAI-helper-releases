@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.5 (2026-12-04)
+
+- Security: DOMPurify 3.5.1 (GHSA-hrxw-jjj6-2g2j; the bypass needs `SAFE_FOR_TEMPLATES`, which the app does not use).
+- Model search: embedding models whose repository has no pipeline tag but the tag `feature-extraction` (Qwen3-Embedding,
+  EmbeddingGemma GGUFs) are shown as embedding models.
+
 ## 0.6.4 (2026-12-04)
 
 - Security: DOMPurify 3.4.17 → 3.4.18 (GHSA-qm7q-q8h9-jg8q; the app does not use the affected SAFE_FOR_TEMPLATES).
