@@ -1,5 +1,51 @@
 # Changelog
 
+## 0.7.0 (2026-12-04)
+
+- Chat agent: `search_knowledge` finds the notes of the working folder that answer a question, by meaning (the library's
+  embedding model, bge-m3 first) and by word (BM25), joined by Reciprocal Rank Fusion; the knowledge assistant uses it
+  first. The index (Markdown and text) lies in the app's data, not in your notes, readable by you only; only changed
+  files are read again, folders with a `.no-ai` file are left out, and taking a folder back removes its index. Without
+  an embedding model it searches by word. The embedding model runs on the CPU with a small context for it, beside the chat model
+  instead of pushing it out of memory.
+- Chat, knowledge assistant with a working folder: the app searches your notes with your question before the model
+  answers and gives it the hits (shown as a step); the model may search again and read files. A short follow-up ("Who
+  did it?") is searched together with the question before it; "thanks" or "ok" is not searched. After that search
+  the chat asks for its model again (the embedding model or reranker may have pushed it out of memory).
+- Settings, chat agent: "Search thoroughly (slower)", off by default. With a reranker model in the library (for
+  example ggml-org/Qwen3-Reranker-0.6B-Q8_0-GGUF) it orders the best 30 hits again: on the Mac mini (16 GB) 9 of 10
+  answers were right instead of 7, but each search took 8–30 seconds.
+- Chat agent: tool results of earlier questions (search hits, files read) go to the model cut to their start; only the
+  current question's results stay whole, so a long conversation no longer grows by about 1000 tokens with each search.
+- Chat agent, knowledge search: when even the best hit is only loosely related to the question (measured for bge-m3),
+  the search tells the model to say that the notes do not contain it instead of making something up.
+- MCP server: two new tools. `search_knowledge` searches the notes of a working folder you shared for MCP programs
+  (Settings, chat agent: "Also for MCP programs" under each folder, off by default); `rerank` orders texts with a
+  reranker model of the library. `list_models` names rerankers as kind "reranker". Guide: docs/MCP.md.
+- Chat agent: MLX models get the working folder too (before only GGUF). Measured on the Mac mini: Qwen3 4B, Ministral 3
+  8B and Qwen3.5 9B (MLX) called the right tool for 9 of 9 tasks and answered from its result with the file named.
+- Tips: the kinds of models come first and are explained in detail (chat, thinking, vision, embedding, reranker, speech,
+  MoE, GGUF and MLX): what each can do, what it is for and how to use it best, with the measurements behind it. The
+  embedding, reranker and agent tips name what is new (knowledge search, "Search thoroughly", MLX in the agent).
+- Chat, knowledge assistant: with a working folder the model is told to search and read your notes first and to name
+  the file for each statement (also for a profile copied from the template earlier); without a folder the chat says
+  to choose one. The template's prompt says the same for new copies.
+- Chat: your own messages have two buttons, "Copy" and "Put it into the input field again".
+- Chat: what the speech input recognized is sent at once ("Send after speaking" beside the microphone, on by
+  default; off, the text waits in the input to be checked as before).
+- Chat: what you send or speak while an answer comes waits in a queue above the input (each with a button to remove
+  it) and goes out by itself after the answer, one by one. Stop and New chat empty the queue; after an error the
+  waiting messages go back into the input.
+- Server: `POST /v1/rerank` (a reranker model in GGUF, e.g. bge-reranker-v2-m3; llama.cpp's format: `query`, `documents`,
+  `top_n`) with loading on demand and the server log like the other endpoints. A reranker starts with `--rerank` (also
+  one known by its name only) and is no longer offered as an embedding model.
+- Settings → Chat agent: each working folder shows its knowledge index (sections, files, last update) with "Rebuild
+  index"; the embedding model of the index can be chosen (automatic: bge-m3 first).
+- Chat agent, `search_knowledge`: sections of a LIESMICH, README or INDEX file that are among the first three hits
+  (by word or by meaning) come first, before the papers they describe (a folder's rules before its invoices).
+- Chat: ⌘⇧M (Windows: Ctrl+Shift+M) starts and ends the speech input, as the microphone button; with a command of
+  macOS's Voice Control it starts by a spoken word (README).
+
 ## 0.6.5 (2026-12-04)
 
 - Security: DOMPurify 3.5.1 (GHSA-hrxw-jjj6-2g2j; the bypass needs `SAFE_FOR_TEMPLATES`, which the app does not use).

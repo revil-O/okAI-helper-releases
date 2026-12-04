@@ -11,8 +11,8 @@ mistakes. Use it for small, well-described tasks and check what it changed.
 
 ## Set it up
 
-1. **A GGUF model that can call tools.** The agent works with models that run on llama.cpp (GGUF files); MLX models
-   get a clear message. Qwen3 8B or bigger works.
+1. **A model that can call tools.** GGUF (llama.cpp) and MLX models both work; measured with Qwen3 8B (GGUF) and
+   Qwen3 4B, Ministral 3 8B and Qwen3.5 9B (MLX).
 2. **A folder.** In the chat, open the list next to the model (it says **Agent: off**) and choose **Choose a folder …**.
    The macOS open dialog appears; the folder you pick there is the only one the agent works in. It is remembered under
    **Settings → Chat agent: working folders**; remove it there to take the access back.
@@ -82,7 +82,6 @@ and name the file. Bigger models are not measured yet.
 
 | Message | Why | What to do |
 | --- | --- | --- |
-| "The agent needs a GGUF model (llama.cpp); this one runs on MLX." | the model runs on MLX | choose a GGUF model |
 | "This folder is no longer allowed …" | the folder was removed under Settings | choose it again with **Choose a folder …** |
 | "The agent stopped after 10 rounds of tool calls." | the task took too many steps | ask again in smaller steps |
 | `… is outside the working folder` (in a step) | the model asked for a path outside the folder | nothing to do; name the file relative to the folder |

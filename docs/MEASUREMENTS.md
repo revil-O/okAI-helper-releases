@@ -692,3 +692,251 @@ come from Metal's buffer limit: a model bigger than `maxBufferLength` is mapped 
 tensor plus one page (llama.cpp ggml-metal-device.m, b9660); SteuerLLM's largest tensor is 525.00 MiB (read from its
 tensor list). The memory plan counts this overlap since then.
 
+## Wissensindex search_knowledge (2026-12-03, Mac mini, Test-DMG e5d89f3)
+
+Wissensordner (3 Markdown-Dateien im Index, `knowledge/00_Vorlagen` mit `.no-ai` ausgelassen), bge-m3 Q8_0 der
+Testversion (über `/v1/embeddings`, Port 1244), Suche lokal mit `src/main/knowledge.ts`. Das Chat-Modell wurde nicht
+geladen: ein anderes Gerät nutzte die Testversion mit Qwen3-4B (MLX), der Agent geht nur mit GGUF.
+
+| Schritt | Ergebnis |
+|---|---|
+| Erster Aufbau | 12 Abschnitte, 5 Embedding-Aufrufe (12 Texte), 1,9 s in bge-m3, erste Suche 1074 ms |
+| Weitere Suche | 140–600 ms (nur die Frage wird eingebettet) |
+| „Was muss ich sichern …?“ | Treffer 1: Archiv › Backup (richtig) |
+| „Wo lege ich Kochrezepte ab?“ | Treffer 1: Wissen › Ordnerliste mit 06_Rezepte_Haushalt (richtig) |
+| „Wie soll ich gescannte Rechnungen benennen?“ | Archiv › Dateinamen erst auf Platz 4 (Vektor allein: Platz 3, Wortsuche zählt „wie“, „ich“ mit); unter den 8 Treffern, die das Modell bekommt |
+| „Vorlage Geräte-Steckbrief?“ | kein Treffer aus `00_Vorlagen` (`.no-ai` hält) |
+
+Offen: Antwort mit Qwen3-8B im App-Chat (Werkzeugaufruf, Quellenangabe), größerer Ordner, Speicher neben dem
+Chat-Modell; Füllwörter in der Wortsuche erst bei mehr Fragen beurteilen.
+
+### Im App-Chat mit Qwen3-8B (2026-12-03 19:15, Test-DMG 531498c, Profil Wissensassistent)
+
+Qwen3-8B Q4_K_M auf Metal (Kontext 16384), bge-m3 für den Index auf der CPU (Kontext 2048): beide liefen nebeneinander
+(RSS 7,5 GB und 1,1 GB), keine Verdrängung mehr (vorher: Qwen3-8B und bge-m3 auf Metal warfen sich gegenseitig hinaus,
+der Chat endete mit „fetch failed“).
+
+| Frage | Werkzeug | Antwort | Dauer |
+|---|---|---|---|
+| „Wie soll ich gescannte Rechnungen benennen?“ | `search_knowledge` (Index neu: 3 Dateien) | richtig, Muster und Beispiel, Abschnitt genannt | 27,0 s (Laden beider Modelle und Index) |
+| „Was muss ich sichern, damit nichts verloren geht?“ | `search_knowledge`, Treffer 1 Backup | richtig (Ordner + Konfigurationsordner), dazu weitere Regeln aus derselben Datei | 23,6 s |
+| „Wo lege ich Kochrezepte ab?“ | **keines** | falsch: „nicht erwähnt“ (steht in `knowledge/LIESMICH.md`: `06_Rezepte_Haushalt/`) | 3,6 s |
+
+18,3–19,4 Token/s. Ergebnis: Der Weg trägt; ruft das Modell das Werkzeug auf, stimmen Antwort und Quelle. Ein 8B-Modell
+lässt das Suchen aber manchmal aus (1 von 3) und antwortet dann aus dem Kopf. Offen: Werkzeugaufruf erzwingen (z. B.
+erste Runde mit `tool_choice`) oder größere Modelle messen.
+
+### Mit Werkzeugzwang in der ersten Runde (2026-12-03 21:04, Test-DMG af1ed16)
+
+Gleiche drei Fragen, gleiche Einstellungen, jetzt mit `tool_choice: "required"` in der ersten Runde. Der Index wurde neu
+gebaut (17 Dateien, jetzt auch die Text-Fassungen im Archiv).
+
+| Frage | Werkzeug | Antwort | Dauer |
+|---|---|---|---|
+| Rechnungen benennen | `search_knowledge` | halb richtig: Datum vorn und Quelle `Archive/LIESMICH.md` stimmen, statt „Absender_Titel“ aber „Rechnungsnummer_Beschreibung“, Beispiel aus einem vorhandenen Dateinamen statt der Regel | 54,3 s (Laden beider Modelle und Index) |
+| Was sichern | `search_knowledge` (Treffer 1 ein Feuerstätten-Bescheid, Backup-Abschnitt weiter unten) | richtig (Ordner + Konfigurationsordner, Befehl zum Neuaufbau) | 20,8 s |
+| Kochrezepte | **`list_dir`** statt `search_knowledge` | falsch: Ordner der obersten Ebene aufgezählt, `knowledge/06_Rezepte_Haushalt/` nicht gefunden; dazu eine Werkzeugliste als `<tools>`-Text in der Antwort | 33,9 s |
+
+16,5–18,9 Token/s, kein Speicherwächter-Eingriff. Ergebnis: Der Zwang wirkt, alle drei Fragen riefen in der ersten Runde
+ein Werkzeug auf (vorher 2 von 3). „required“ erzwingt aber nur *irgendein* Werkzeug: bei Frage 3 nahm das Modell
+`list_dir` und fand die Antwort nicht. Archiv-Texte (Rechnungen) drängen sich vor die Regeln. Offen: gezielt
+`search_knowledge` erzwingen (`tool_choice` mit Funktionsnamen), Treffer aus `knowledge/` bevorzugen, `<tools>`-Text in
+der Antwort ausblenden.
+
+### 10 Fragen mit erwarteter Quelle (2026-12-03 23:53, Test-DMG 3c6bcd2)
+
+Jetzt mit Suche allein in Runde 1 (`tool_choice: "required"`, nur `search_knowledge` angeboten), LIESMICH/README zuerst
+und Werkzeugliste ausgeblendet. Neben den drei alten Fragen sieben neue, vier davon nach konkreten Belegen (damit sich
+zeigt, ob die LIESMICH-Regel Belege verdrängt). „Index neu bauen“ in den Einstellungen: 20 Dateien, 68 Abschnitte,
+15,8 s, Anzeige danach richtig.
+
+| # | Frage (erwartete Quelle) | Werkzeug | Ergebnis | Dauer |
+|---|---|---|---|---|
+| 1 | Rechnungen benennen (Archiv-LIESMICH › Dateinamen) | Suche, Treffer 1 Wissen-LIESMICH | halb: Datum vorn und Ordner richtig, Muster aus einem Beispiel-Dateinamen statt der Regel | 20,2 s |
+| 2 | Was sichern (Archiv-LIESMICH › Backup) | Suche, Treffer 1 richtig | richtig | 22,8 s |
+| 3 | Kochrezepte (Wissen-LIESMICH) | Suche | halb: erst ein erfundener Ordner, dann richtig `06_Rezepte_Haushalt/` | 35,1 s |
+| 4 | Kosten Feuerstättenschau 2025 (Rechnung im Archiv) | **keines** | falsch: Rechnung und Betrag erfunden, Text wiederholt bis zum Kontextende | 400 s |
+| 5 | Nächste Feuerstättenschau (Bescheid im Archiv) | **keines** | falsch: Datum und Datei erfunden, wiederholt bis zum Kontextende | 388 s |
+| 6 | Ablesedatum Zählerstandserfassung (Beleg im Archiv) | Suche, Treffer 1 der Beleg | richtig, mit Datei | 22,1 s |
+| 7–10 | Ordner ausschließen, Vorlage Geräte-Steckbrief, Handbuch ablegen, Bezirksnummer | – | **ungültig**: ab 00:09 holte ein anderes Gerät im Netz über den Server Embeddings; bge-m3 lud dafür auf Metal (Kontext 8192) und verdrängte Qwen3-8B, der Chat brach ab („terminated“, „fetch failed“) | – |
+
+Ergebnis (6 gültige Fragen): 3 richtig oder halb mit Suche, 1 richtig, 2 ohne Suche und erfunden. Der Beleg (Frage 6)
+wurde nicht von der LIESMICH-Regel verdrängt. **Ursache für 4 und 5:** In llama.cpp b12131 erlaubt `tool_choice:
+"required"` freien Text vor dem Aufruf (`reasoning + optional(content) + tool_calls + end`,
+common/chat-auto-parser-generator.cpp Z. 355); schreibt das Modell erst Text, kommt der Aufruf nie. Die
+Schleifenbremse griff nicht, weil sich ganze Absätze wiederholten, keine einzelne Zeile. Offen: Suche vor der ersten
+Runde durch die App selbst (unabhängig vom Modell), Schleifenbremse für wiederholte Absätze, Fragen 7–10 wiederholen.
+
+### Die App sucht vorher selbst (2026-12-04 00:17, Test-DMG 202edce)
+
+Beim Wissensassistenten sucht die App vor der ersten Runde selbst mit der Frage und gibt dem Modell die Treffer;
+`tool_choice` ist entfernt. Dieselben 10 Fragen, unter eigener Mini-Sperre, ohne Last von anderen Geräten (vor jeder
+Frage geprüft).
+
+| # | Frage | Treffer 1 | Ergebnis | Dauer |
+|---|---|---|---|---|
+| 1 | Rechnungen benennen | Wissen-LIESMICH | halb: Datum vorn, Muster sonst erfunden (Regel: `JJJJ-MM-TT_Absender_Titel`) | 33,8 s |
+| 2 | Was sichern | Archiv-LIESMICH › Backup | richtig | 16,3 s |
+| 3 | Kochrezepte | Wissen-LIESMICH | richtig (`06_Rezepte_Haushalt/`, Quelle genannt) | 16,9 s |
+| 4 | Kosten Feuerstättenschau 2025 | Wissen-LIESMICH | halb: Nettosumme mit richtiger Datei, Gesamtbetrag fehlt | 19,1 s |
+| 5 | Nächste Feuerstättenschau | Archiv-LIESMICH | richtig (Jahr, Bescheid genannt) | 23,2 s |
+| 6 | Ablesedatum Zählerstand | Archiv-LIESMICH | richtig (Datum, Datei genannt) | 16,4 s |
+| 7 | Ordner von der KI ausschließen | Archiv-LIESMICH › Regeln | richtig (`.no-ai`) | 22,7 s |
+| 8 | Felder der Vorlage Geräte-Steckbrief | Wissen-LIESMICH | falsch: Felder und Datei erfunden (`00_Vorlagen/Geraet-Steckbrief.md`) | 25,7 s |
+| 9 | Handbuch ablegen | Wissen-LIESMICH | richtig (`03_Handbuecher/`) | 15,5 s |
+| 10 | Bezirksnummer Schornsteinfeger | Archiv-LIESMICH | richtig (Bezirksnummer, Bescheid genannt) | 16,5 s |
+
+7 richtig, 2 halb, 1 falsch (vorher von 6 gültigen: 2 richtig, 2 halb, 2 erfunden); jede Antwort mit Suche, keine
+Schleife, 15,5–33,8 s, 15,9–17,9 Token/s. Auffällig: Treffer 1 ist bei allen Fragen eine LIESMICH, auch bei den
+Belegfragen. Der Bonus gilt bei jedem Treffer nach Wörtern, und Füllwörter der ganzen Frage („die“, „bei“, „von“)
+treffen fast immer. Die Belege standen weiter unten in den 8 Treffern und reichten bei 4, 5, 6 und 10; bei Frage 8 fehlte
+die Vorlage. Offen: Bonus nur bei einem Treffer ohne Füllwörter, Gesamtbetrag statt Netto.
+
+### LIESMICH-Bonus nur unter den ersten 3 (2026-12-04 00:30, Test-DMG 98c88b9)
+
+Dieselben 10 Fragen; der Bonus gilt nur noch für LIESMICH-Abschnitte unter den ersten 3 nach Wörtern oder Bedeutung.
+
+| # | Treffer 1 | Ergebnis | Dauer |
+|---|---|---|---|
+| 1 Rechnungen benennen | Wissen-LIESMICH | halb: Datum vorn, sonst „Rechnungsnummer_Beschreibung“ statt `Absender_Titel` | 29,8 s |
+| 2 Was sichern | Archiv-LIESMICH › Backup | richtig | 18,1 s |
+| 3 Kochrezepte | Wissen-LIESMICH | richtig | 16,6 s |
+| 4 Kosten Feuerstättenschau | **die Rechnung** | halb: Nettosumme, Gesamtbetrag fehlt | 22,1 s |
+| 5 Nächste Feuerstättenschau | **der Bescheid** | richtig (Jahr) | 20,4 s |
+| 6 Ablesedatum | **der Beleg** | richtig | 18,2 s |
+| 7 Ordner ausschließen | Archiv-LIESMICH › Regeln | richtig | 22,3 s |
+| 8 Vorlage Geräte-Steckbrief | Wissen-LIESMICH | erfunden (siehe unten) | 29,5 s |
+| 9 Handbuch ablegen | Wissen-LIESMICH | richtig | 16,2 s |
+| 10 Bezirksnummer | **der Bescheid** | richtig (Bezirksnummer) | 20,0 s |
+
+Jetzt stehen bei den Belegfragen die Belege auf Platz 1, bei den Regelfragen die LIESMICH. 7 richtig, 2 halb, 1 erfunden.
+Frage 8 war als Frage falsch gestellt: `knowledge/00_Vorlagen/` enthält eine `.no-ai`, die Vorlage ist also mit Absicht
+ausgeschlossen, und der Index hat sie richtig weggelassen. Richtig wäre „steht nicht in deinen Notizen“ gewesen; das
+Modell hat Felder und Datei erfunden. Offen: Antwort ohne passenden Treffer („nicht gefunden“ statt erfinden), etwa per
+Hinweis im Prompt, dann messen.
+
+#### Warum Frage 1 die Regel nicht findet (2026-12-04 00:45, nur Suche, ohne Modell)
+
+Rangliste für „Wie soll ich gescannte Rechnungen benennen?“ mit dem echten Index (68 Abschnitte, bge-m3), lokal
+nachgerechnet in drei Fassungen: ohne Bonus, Bonus bei jedem Treffer, Bonus nur unter den ersten 3. Der Abschnitt mit
+der Regel (`Archive/LIESMICH.md › … › Dateinamen`, 313 Zeichen) ist in **keiner** Fassung unter den 8 Treffern: nach
+Bedeutung Platz 12 (Kosinus 0,475, Platz 1: 0,545), nach Wörtern kein Treffer (er sagt „Dateinamen“, die Frage
+„benennen“ und „Rechnungen“). Der Bonus kann ihn also nicht heben; die Grenze „Platz 1–3“ ändert für Frage 1 nichts.
+Auf Platz 2 stand die Einleitung derselben LIESMICH, `read_file` hätte die Regel geliefert; das Modell las nicht nach.
+Bekannte Grenze der Grenze: eine Regel, die wegen vieler Belege mit denselben Wörtern erst ab Platz 4 kommt, bekommt
+keinen Vorrang mehr. Offen: kurze Abschnitte einer Datei zusammen liefern (Nachbarn eines Treffers derselben
+LIESMICH) oder mehr Treffer, dann messen.
+
+### Gespräch mit Rückfragen (2026-12-04 08:01, Test-DMG 29340a2 und 0cebe96)
+
+Pflichtprüfung vor 0.7.0 (Hinweis eines Neben-Agenten): ein Gespräch im Chat-Fenster, Wissensassistent, Qwen3-8B,
+Wissensordner: „Wann ist die nächste Feuerstättenschau?“ → „Und was hat die letzte gekostet?“ → „Wer hat sie
+gemacht?“ → „danke“.
+
+| Runde | 29340a2: Suchwort → Treffer 1 | 0cebe96: Suchwort → Treffer 1 | Antwort (beide) |
+|---|---|---|---|
+| 1 | die Frage → Bescheid | gleich | richtig (Jahr), 63,1 / 55,5 s |
+| 2 | „Und was hat die letzte gekostet?“ → Archiv-LIESMICH | gleich | richtig (Bruttobetrag), 46,5 / 52,5 s |
+| 3 | „Wer hat sie gemacht?“ → Versicherungsbrief | **mit Frage davor** → Bescheid | richtig (Schornsteinfeger aus Bescheid und Rechnung), 60,0 / 58,5 s |
+| 4 | „danke“ → ein Bestätigungsschreiben, 30,0 s | **keine Suche**, 13,5 s | höfliche Antwort |
+
+Prompt je Runde (29340a2): 4047 → 4938 → 6071 → 7132 Token, gut 1000 Token mehr je Runde, weil die Treffer im Verlauf
+bleiben; bei 16k Kontext reicht das für etwa 12 Runden. Ergebnis: Rückfragen tragen, weil die Treffer der früheren
+Runden im Verlauf stehen. Seit 0cebe96 sucht die App eine kurze Rückfrage (unter 6 Wörtern) mit der Frage davor und
+„danke“/„ok“ (bis 2 Wörter ohne „?“) gar nicht. Offen: ältere Treffer im Verlauf kürzen, wenn das Gespräch lang wird.
+
+### Reranker in der Wissenssuche (2026-12-04 08:21, Test-DMG 56d38cb)
+
+Versuch: die besten 30 Treffer der Suche mit dem Reranker der Bibliothek (`mradermacher/slide-bge-reranker-v2-m3`
+Q8_0, GGUF ohne Pooling-Eintrag, erkannt am Namen) auf der CPU neu ordnen, die besten 8 behalten. Erster Lauf
+(a29434f): jede Anfrage HTTP 501, weil der Reranker ohne `--rerank` startete (behoben in 56d38cb). Zweiter Lauf, dieselben
+10 Fragen: Qwen3-8B (Metal), bge-m3 und Reranker (beide CPU) passten nebeneinander.
+
+| | ohne Reranker (98c88b9) | mit Reranker (56d38cb) |
+|---|---|---|
+| richtig / halb / falsch | 7 / 2 / 1 | 6 / 2 / 2 |
+| Suche je Frage | ~0,1 s | 8,3–13,3 s |
+| Frage 2 „Was sichern?“ | richtig (Archiv-LIESMICH › Backup vorn) | **falsch**: Treffer 1 Feuerstättenbescheid, das Modell erfand eine allgemeine Backup-Liste |
+| Frage 3 „Kochrezepte“ | Treffer 1 Wissen-LIESMICH | Treffer 1 Feuerstättenbescheid (Antwort trotzdem richtig) |
+
+Ergebnis: Mit diesem Reranker wird die Suche schlechter und langsamer; die Regeln der LIESMICH verlieren gegen Belege.
+Die Wissenssuche nutzt deshalb **keinen** Reranker (zurückgenommen); `POST /v1/rerank` bleibt im Server. Offen: ein
+anderes Reranker-Modell (z. B. das volle bge-reranker-v2-m3) messen, bevor die Suche wieder einen nutzt.
+
+### Zweiter Reranker: Qwen3-Reranker-0.6B (2026-12-04 09:50–10:06)
+
+Modell `ggml-org/Qwen3-Reranker-0.6B-Q8_0-GGUF` (639 MB, SHA-256 22c9979c… wie bei Hugging Face; Pooling „rank“ im GGUF,
+erkannt als Reranker), dieselben 10 Fragen mit Qwen3-8B, bge-m3 auf der CPU, beste 30 Treffer neu geordnet, 8 behalten.
+Lauf A mit Test-DMG 56d38cb (Reranker auf der CPU, Kontext 2048), Lauf B mit einem Versuchszweig (Reranker auf Metal,
+Kontext 8192, jeder Abschnitt auf 1500 Zeichen gekürzt; nicht in `main`).
+
+| | ohne Reranker (98c88b9) | slide-bge, CPU | Qwen3-Reranker, CPU (A) | Qwen3-Reranker, Metal (B) |
+|---|---|---|---|---|
+| richtig / halb / falsch | 7 / 2 / 1 | 6 / 2 / 2 | **9 / 0 / 1** | 8 / 1 / 1 |
+| Suche je Frage | ~0,1 s | 8,3–13,3 s | 16,7–30,3 s | 8,1–11,3 s |
+| Frage 1 Dateinamen | halb (Muster aus Beispiel) | halb | **richtig** (`JJJJ-MM-TT_Absender_Titel.pdf`) | richtig |
+| Frage 4 Kosten | halb (nur netto) | halb | **richtig** (netto + MwSt. = brutto) | richtig |
+| Frage 8 Vorlage (liegt in `.no-ai`) | erfunden | erfunden | erfunden | erfunden |
+| Frage 9 Handbuch | `03_Handbuecher/` | richtig | richtig | halb: `80_Wissen/Handbuecher/` aus der Archiv-LIESMICH |
+| Frage 10 | richtig | richtig | richtig, aber Reranker **HTTP 500** („Context size has been exceeded“: 4 Paare teilen sich 2048 Token) | richtig |
+
+Auf der CPU schafft der Reranker die 30 Paare nur langsam. Auf Metal verdrängen sich auf 16 GB drei Modelle bei jeder
+Frage gegenseitig (Engine-Log: bge-m3 verdrängt den Reranker, der Reranker verdrängt Qwen3-8B, Qwen3-8B verdrängt bge-m3),
+deshalb bleibt es bei 8–11 s; das Laden des Rerankers selbst dauert 0,3 s.
+Ergebnis: Qwen3-Reranker-0.6B macht die Antworten messbar besser (2 halbe → richtig), kostet auf dem 16-GB-Mini aber
+8–30 s je Suche. Die Suche bleibt vorerst ohne Reranker; wenn er kommt, dann mit Kontext ≥ 8192 und gekürzten Abschnitten.
+
+
+### Ältere Treffer im Verlauf gekürzt (2026-12-04 10:24, Test-DMG 1328fcc)
+
+Gespräch mit dem Wissensassistenten (Qwen3-8B, Arbeitsordner mit Archiv): vier aufeinander aufbauende Fragen und „danke“.
+Werkzeug-Ergebnisse früherer Fragen gehen nur noch mit ihren ersten 400 Zeichen an das Modell.
+
+| Frage | Antwort | Verlauf ans Modell ohne Kürzung | mit Kürzung |
+|---|---|---|---|
+| Wann ist die nächste Feuerstättenschau? | richtig (Jahr) | 41 Zeichen | 41 Zeichen |
+| Und was hat die letzte gekostet? | richtig (Bruttobetrag) | 2 440 | 866 |
+| Wer hat sie gemacht? | richtig (Name des Schornsteinfegers) | 4 849 | 1 701 |
+| Welche Bezirksnummer hat er? | richtig (Bezirksnummer) | 7 324 | 2 602 |
+| danke | keine Suche, kurze Antwort | 9 699 | 3 403 |
+
+Ergebnis: Jede Suche bringt dem Verlauf statt rund 2 400 nur noch rund 800 Zeichen dazu, also etwa zwei Drittel weniger.
+Die Rückfragen bleiben richtig, weil die App für sie neu sucht und dabei die vorige Frage mitnimmt.
+
+### Prüfwerkzeug und „nicht gefunden“ (2026-12-04 10:30–10:37, Test-DMG ebc3c5d)
+
+`tools/knowledge_eval.ts` mit bge-m3 der Testversion, dieselben 10 Fragen und 3 Fragen, die die Notizen nicht
+beantworten (Schuhgröße, Geburtstag des Hundes, Gehalt), dazu Frage 8 (Vorlage liegt in einem `.no-ai`-Ordner):
+Recall@1 89 %, @3 100 %, @8 100 %. Höchste Ähnlichkeit unter den 8 Treffern: bei Fragen mit Antwort mindestens 0,501,
+bei Fragen ohne Antwort höchstens 0,446 (beim ersten Treffer allein 0,458 gegen 0,437, zu knapp). Daraus die Schwelle
+0,47 (nur für bge-m3): liegt sie darunter, sagt die Suche dem Modell, die Treffer passten nur lose.
+
+Mit Qwen3-8B im Chat:
+
+| | 98c88b9 | ebc3c5d |
+|---|---|---|
+| 10 Fragen richtig / halb / falsch | 7 / 2 / 1 | **9 / 1 / 0** (Frage 1 halb: Muster aus einem Beispiel statt der Regel) |
+| Frage 8 Vorlage | erfunden | „in den Notizen nicht erwähnt“ |
+| 3 Fragen ohne Antwort | – | alle drei „keine Informationen“ |
+| Suche je Frage | ~0,1 s | ~0,1–0,4 s |
+
+### Normalisierung der Embeddings (2026-12-04 10:44, Test-DMG 2c8b8cf)
+
+`/v1/embeddings` der App (llama-server b12131, `--embeddings`), zwei deutsche Sätze: gpustack/bge-m3-GGUF Q8_0 und
+Qwen/Qwen3-Embedding-0.6B-GGUF Q8_0 geben je 1024 Werte mit der euklidischen Länge 1,000000 zurück. Die Vektoren sind
+also schon normalisiert; Skalarprodukt und Kosinus sind gleich, weder die App noch ein Client (Paperless) muss nachrechnen.
+
+### Werkzeuge mit MLX-Modellen (2026-12-04 10:46–10:50, Test-DMG 2c8b8cf)
+
+Über den Server der App (mlx-lm 0.32.2 bzw. mlx-vlm-Server für Ministral 3 und Qwen3.5), gestreamt wie der Chat-Agent,
+drei Werkzeuge (`search_knowledge`, `read_file`, `list_dir`), Denken aus, je drei Aufgaben:
+
+| Modell (MLX, 4 Bit) | richtiges Werkzeug aufgerufen | Zeit bis zum Aufruf | Antwort aus dem Werkzeug-Ergebnis |
+|---|---|---|---|
+| Qwen3-4B | 3 / 3 | 0,9–9,3 s (erste mit Laden) | richtig, Datei genannt (8,9 s) |
+| Ministral-3-8B-Instruct-2512 | 3 / 3 | 1,7–14,6 s | richtig, Datei genannt (15,2 s) |
+| Qwen3.5-9B | 3 / 3 | 3,3–21,6 s | richtig, Datei genannt (22,6 s) |
+
+Die Aufrufe kommen als echte `tool_calls` im Stream; einmal setzte Ministral den Ordnernamen vor den Pfad
+(`Wissensordner/LIESMICH.md`), das beantwortet das Werkzeug mit einem Fehler und das Modell versucht es neu. Ergebnis:
+Der Arbeitsordner gilt jetzt auch für MLX-Modelle.

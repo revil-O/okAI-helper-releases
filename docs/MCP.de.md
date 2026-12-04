@@ -31,15 +31,22 @@ meisten Programme) und **2026-07-28** (zustandslos, die aktuelle Fassung).
      --header "Authorization: Bearer <Token>" --method tools/list
    ```
 
-   Er sollte `list_models`, `ask_model` und `embed` auflisten. `--protocol-era modern` prüft die Generation 2026-07-28.
+   Er sollte `list_models`, `ask_model`, `embed`, `rerank` und `search_knowledge` auflisten. `--protocol-era modern` prüft die Generation 2026-07-28.
 
 ## Was ein Programm bekommt
 
 | Werkzeug | Was es tut | Felder |
 | --- | --- | --- |
-| `list_models` | die Modelle der Bibliothek: ID, Art (Chat oder Embedding), Format, Größe, ob geladen, und die passenden Prompt-Profile | keine |
+| `list_models` | die Modelle der Bibliothek: ID, Art (Chat, Embedding oder Reranker), Format, Größe, ob geladen, und die passenden Prompt-Profile | keine |
 | `ask_model` | fragt ein Chat-Modell und gibt seine Antwort als Text zurück; ein nicht geladenes Modell wird zuerst geladen | `prompt` (Pflicht), `model` (eine ID aus `list_models`; ohne antwortet das geladene Modell), `profile` (braucht `model`), `system`, `max_tokens` |
 | `embed` | macht aus Texten Vektoren mit einem Embedding-Modell | `model` (Pflicht), `input` (eine Liste von Texten) |
+| `rerank` | ordnet Texte danach, wie gut sie eine Frage beantworten, mit einem Reranker-Modell (zum Beispiel ggml-org/Qwen3-Reranker-0.6B-Q8_0-GGUF); Antwort `[{ index, relevance_score }]`, das Beste zuerst | `query`, `documents` (Pflicht), `model` (ohne: der erste Reranker) |
+| `search_knowledge` | durchsucht die Notizen (Markdown, Text) eines Arbeitsordners, den du für MCP-Programme freigegeben hast, nach Bedeutung und nach Wörtern wie der Chat-Agent; Ordner mit einer `.no-ai`-Datei bleiben draußen | `query` (Pflicht), `folder` (Name oder Pfad eines freigegebenen Ordners; ohne: der erste) |
+
+`search_knowledge` sieht **keinen Ordner**, bis du einen freigibst: Einstellungen → Chat-Agent, unter dem Ordner „Auch für
+MCP-Programme“ (standardmäßig aus). Nimmst du den Ordner als Arbeitsordner zurück, endet auch die Freigabe; fügst du ihn später wieder hinzu, ist er nicht
+von selbst wieder freigegeben. Ist „Gründlich suchen“ an, lädt eine Suche über MCP den Reranker wie im Chat; auf einem
+Mac mit 16 GB kann das das Chat-Modell aus dem Speicher verdrängen.
 
 Die **Prompt-Profile** der App gibt es auch als MCP-*Prompts*: Ein Programm kann eins auswählen und bekommt dessen
 Systemprompt (als erste Nachricht) und dessen Beispiele.

@@ -11,8 +11,8 @@ Nimm es für kleine, klar beschriebene Aufgaben und prüfe, was es geändert hat
 
 ## Einrichten
 
-1. **Ein GGUF-Modell, das Werkzeuge aufrufen kann.** Der Agent arbeitet mit Modellen, die auf llama.cpp laufen
-   (GGUF-Dateien); MLX-Modelle bekommen eine klare Meldung. Qwen3 8B oder größer geht.
+1. **Ein Modell, das Werkzeuge aufrufen kann.** GGUF- (llama.cpp) und MLX-Modelle gehen beide; gemessen mit Qwen3 8B
+   (GGUF) sowie Qwen3 4B, Ministral 3 8B und Qwen3.5 9B (MLX).
 2. **Ein Ordner.** Öffne im Chat die Liste neben dem Modell (dort steht **Agent: aus**) und wähle **Ordner wählen …**.
    Der Öffnen-Dialog von macOS erscheint; der Ordner, den du dort wählst, ist der einzige, in dem der Agent arbeitet. Er
    wird unter **Einstellungen → Chat-Agent: Arbeitsordner** gemerkt; dort entfernt, ist der Zugriff wieder weg.
@@ -83,7 +83,6 @@ nehmen; frag noch einmal und nenne die Datei. Größere Modelle sind noch nicht 
 
 | Meldung | Warum | Was tun |
 | --- | --- | --- |
-| „Der Agent braucht ein GGUF-Modell (llama.cpp); dieses läuft auf MLX.“ | das Modell läuft auf MLX | ein GGUF-Modell wählen |
 | „Dieser Ordner ist nicht mehr freigegeben …“ | der Ordner wurde in den Einstellungen entfernt | ihn mit **Ordner wählen …** neu wählen |
 | „Der Agent hat nach 10 Runden Werkzeug-Aufrufen aufgehört.“ | die Aufgabe brauchte zu viele Schritte | in kleineren Schritten noch einmal fragen |
 | `… is outside the working folder` (in einem Schritt) | das Modell wollte einen Pfad außerhalb des Ordners | nichts; die Datei relativ zum Ordner nennen |

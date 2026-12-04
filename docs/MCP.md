@@ -30,15 +30,21 @@ today) and **2026-07-28** (stateless, the current revision).
      --header "Authorization: Bearer <token>" --method tools/list
    ```
 
-   It should list `list_models`, `ask_model` and `embed`. `--protocol-era modern` checks the 2026-07-28 generation.
+   It should list `list_models`, `ask_model`, `embed`, `rerank` and `search_knowledge`. `--protocol-era modern` checks the 2026-07-28 generation.
 
 ## What a program gets
 
 | Tool | What it does | Fields |
 | --- | --- | --- |
-| `list_models` | the models of the library: id, kind (chat or embedding), format, size, whether loaded, and the prompt profiles that fit | none |
+| `list_models` | the models of the library: id, kind (chat, embedding or reranker), format, size, whether loaded, and the prompt profiles that fit | none |
 | `ask_model` | asks a chat model and returns its answer as text; a model that is not loaded is loaded first | `prompt` (required), `model` (an id from `list_models`; without it the loaded model answers), `profile` (needs `model`), `system`, `max_tokens` |
 | `embed` | turns texts into vectors with an embedding model | `model` (required), `input` (a list of texts) |
+| `rerank` | orders texts by how well they answer a question, with a reranker model (for example ggml-org/Qwen3-Reranker-0.6B-Q8_0-GGUF); answers `[{ index, relevance_score }]`, best first | `query`, `documents` (required), `model` (without it the first reranker) |
+| `search_knowledge` | searches the notes (Markdown, text) of a working folder you shared for MCP programs, by meaning and by word, as the chat agent does; folders with a `.no-ai` file stay out | `query` (required), `folder` (name or path of a shared folder; without it the first) |
+
+`search_knowledge` sees **no folder** until you share one: Settings → chat agent, under the folder, "Also for MCP
+programs" (off by default). Taking the folder back as a working folder ends the sharing too; added back later, it is not shared again by itself. With "Search thoroughly" on, a search through MCP loads the reranker
+as the chat does; on a 16 GB Mac it can push the chat model out of memory.
 
 The **prompt profiles** of the app come as MCP *prompts* too: a program can pick one and gets its system prompt (as
 the first message) and its examples.
