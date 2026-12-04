@@ -52,7 +52,8 @@ höchstens 10 Runden Werkzeug-Aufrufe hört der Agent auf und sagt das.
   Zeichen wird abgelehnt, bevor du gefragt wirst. Programme, die ein Befehl im Hintergrund gestartet hat, enden mit ihm;
   nur ein Programm, das eine eigene Sitzung startet (POSIX `setsid()`), kann weiterlaufen, ohne Netz.
 - **Links.** Ein Link in einer Antwort des Agenten zeigt seine Adresse daneben: Ein Modell, das etwas Geheimes gelesen
-  hat, könnte es in eine Adresse packen.
+  hat, könnte es in eine Adresse packen. Ein Link auf eine Datei im Ordner zeigt die Datei im Finder (seit 0.6.4); sie
+  wird nie geöffnet, weil der Link vom Modell kommt und ein Skript nennen könnte.
 - **macOS:** Ein Ordner, den du im Öffnen-Dialog wählst, ist mit dieser Wahl freigegeben. Gemessen auf macOS 27 (Mac
   mini, Ordner Downloads): keine weitere Abfrage, auch nicht nach einem Neustart der App. Was du erlaubt hast, steht in
   **Systemeinstellungen → Datenschutz & Sicherheit → Dateien und Ordner**. Festplattenvollzugriff ist nicht nötig;
@@ -90,3 +91,4 @@ nehmen; frag noch einmal und nenne die Datei. Größere Modelle sind noch nicht 
 | `Could not resolve host` oder `Operation not permitted` bei einem Befehl | Befehle haben kein Netz | diesen Befehl selbst im Terminal starten |
 | `stopped after 120 s` | der Befehl dauerte zu lange | lange Befehle selbst starten |
 | das Modell zeigt nur Code, statt die Datei zu ändern | kleine Modelle tun das manchmal | „ändere die Datei“ sagen und sie nennen |
+| „Antwort abgebrochen: Das Modell hat immer wieder dieselbe Zeile geschrieben.“ | ein kleines Modell hängt in einer Schleife (seit 0.6.4 hält der Chat es an) | mit anderen Worten fragen, neuen Chat starten oder ein größeres Modell nehmen |

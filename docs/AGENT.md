@@ -51,7 +51,8 @@ rounds of tool calls the agent stops and says so.
   refused before you are asked. Programs a command left running in the background end with it; only a program that
   starts a session of its own (POSIX `setsid()`) can keep running, without network.
 - **Links.** A link in an agent's answer shows its address next to it: a model that read something secret could put
-  it into an address.
+  it into an address. A link to a file of the folder shows the file in the Finder (since 0.6.4); it is never opened,
+  because the link comes from the model and could name a script.
 - **macOS:** a folder you pick in the open dialog is allowed by that choice. Measured on macOS 27 (Mac mini, folder
   Downloads): no further prompt, also after restarting the app. What you allowed is in **System Settings → Privacy &
   Security → Files and Folders**. Full Disk Access is not needed; Apple
@@ -89,3 +90,4 @@ and name the file. Bigger models are not measured yet.
 | `Could not resolve host` or `Operation not permitted` from a command | commands have no network | run that command yourself in the Terminal |
 | `stopped after 120 s` | the command took too long | run long commands yourself |
 | the model only shows code instead of changing the file | small models do that sometimes | ask "change the file" and name it |
+| "The answer stopped: the model wrote the same line again and again." | a small model is stuck in a loop (since 0.6.4 the chat stops it) | ask in other words, start a new chat or choose a bigger model |
