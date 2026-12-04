@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.6.4 (2026-12-04)
+
+- Security: DOMPurify 3.4.17 → 3.4.18 (GHSA-qm7q-q8h9-jg8q; the app does not use the affected SAFE_FOR_TEMPLATES).
+- Chat agent: a tool list a small model writes into its answer as text (`<tools>…</tools>`) is left out.
+- Chat agent: before each further round of tool calls the chat asks for its model again. When the model was unloaded
+  meanwhile (another model or program needed the memory) it is loaded again and the answer goes on; before, the chat
+  asked the stopped engine and failed with "fetch failed" (Mac mini).
+- Chat: an answer that writes the same line again and again (a small model stuck in a loop) is stopped after four
+  times, and the chat says why. Before, Ministral-3-8B wrote one sentence for two minutes (2268 tokens), and every
+  next question carried all of it along. A long line that comes back a fifth time between others (a made-up source
+  after each made-up paragraph) stops it as well.
+- Chat: with an MLX model the working-folder choice stays in its place, locked, and says why (the agent works with GGUF
+  models only for now). Before, it was gone without a word, and a model asked to read a folder only said it would.
+- Right-click opens a menu (Cut, Copy, Paste, Select All; on a web link also "Copy Link"); before there was none.
+- Chat: a link in an answer to a file of the working folder shows the file in the Finder (it is never opened: the link
+  comes from the model and could name a script). Before, such a link did nothing. Web links with http:// open in the
+  browser too, not only https://.
+
 ## 0.6.3 (2026-12-02)
 
 - Chat agent: commands are offered only after a check that the sandbox really blocks the network (as for the engines);
