@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.7.1 (2026-12-05)
+
+- Updates: on macOS 26 the update in the app failed with "mount point … not found" (diskutil did not make the folder for
+  the update's disk image); the app now makes it first. A Mac that already showed the error installs this version by
+  hand once (download from the release page); later updates work in the app again.
+- Knowledge search: when the embedding model can not run (not enough memory beside the chat model, a long question), the
+  search finds the notes by word and says so, instead of failing; the notes get their vectors on a search ten
+  minutes later or after.
+- Knowledge index: a note that grew over 1 MB leaves the index; an index taken back or rebuilt stops reading the
+  rest of the folder.
+- Chat: Stop answers at once while the knowledge index is still being built (the first search in a big folder can take
+  minutes); the build goes on and is there for the next question, without the rest of the stopped search (the
+  embedding model and the reranker are not asked).
+- Chat: messages waiting in the queue go back into the input when the model is gone, instead of being lost; "Send after
+  speaking" sends only when the input was empty, a half-typed draft waits to be checked.
+
 ## 0.7.0 (2026-12-04)
 
 - Chat agent: `search_knowledge` finds the notes of the working folder that answer a question, by meaning (the library's
