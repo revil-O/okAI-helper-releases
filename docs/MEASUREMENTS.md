@@ -1048,3 +1048,61 @@ ggml-org (3 parts, 33 GB, SHA-256 checked) on the external SSD, the app's stream
   prompts, a long-running test app beside it): a like-for-like run against the old binary is still to do.
 - Single runs, no repetition: ±20 % as before.
 
+## Qwen4 in the app with llama.cpp b13045, 2026-12-22
+
+Mac mini M4 16 GB, test DMG b5fabf2 (b13045 the default engine, llama-stream on b13045 with the ported PR #25294),
+the app's own test profile. The profile had b12131 chosen; without that setting the app installed b13045 by itself at
+the start. ggml-org/Qwen4-35B-A3B-GGUF Q4_K_M (3 files, 33 GB) on the external USB SSD, context 8192.
+
+| Model | Engine | Question | Result | Speed |
+|---|---|---|---|---|
+| Qwen4-35B-A3B | b13045, mmap on the CPU (expert cache off) | capital of France | "Paris" | 3.3 t/s |
+| Qwen4-35B-A3B | same, agent | list_dir, then read hallo.txt | 9 steps, file content right, 177 s | |
+| Qwen4-35B-A3B | llama-stream, expert cache 8 GB | three sentences | right, 69 s | 3.6 t/s |
+| Qwen4-35B-A3B | llama-stream, agent | list_dir | 8 steps, right, 114 s | 3.8 t/s |
+| Qwen3-30B-A3B | b13045, mmap on the CPU | three sentences | right | 7.4 t/s |
+| Qwen3-30B-A3B | llama-stream, expert cache 8 GB | three sentences | right, 42 s | 6.4 t/s |
+
+The same build, unchanged models: Ministral 3 8B GGUF "Paris", and a red test picture answered "Rot" (mmproj);
+Qwen3-8B agent list_dir; Qwen3-0.6B MLX; bge-m3 embeddings (cosine 0.835 for two related sentences); Qwen3 reranker
+0.998 for the matching and 0.0 for the other text. The 0.8.0 release (b12131) answered the Qwen4 model with
+"unknown pre-tokenizer type: 'qwen4'".
+
+Qwen4 with pictures: ggml-org's mmproj-Qwen4-35B-A3B-Q8_0.gguf (0.61 GB, SHA-256 as on Hugging Face) beside the model
+is found by the app (vision); a red 64 × 64 test picture through the app's server answered "Rot", in 67 s on b13045
+(mmap) and in 41 s on llama-stream (expert cache 8 GB, `--mmproj` passed to it as well).
+
+Old and new llama-stream, the same questions (llama-server directly, `-c 4096 --device none -ngl 0 --no-repack
+--moe-stream-cache 8 --moe-stream-direct --no-warmup`, temperature 0, seed 1, max 200 tokens, `/no_think`),
+Qwen3-30B-A3B Q4_K_M on the internal SSD, old first:
+
+| Question | 1248fd8 (0.8.0) | b13045 port | Answers |
+|---|---|---|---|
+| a lighthouse in three sentences | 4.12 t/s, 102 tokens | 6.53 t/s, 87 tokens | same content, other words |
+| five primes above 100 | 3.68 t/s | 3.58 t/s | the same |
+| TCP and UDP, short | 5.53 t/s | 5.28 t/s | same content |
+
+The port is as fast; the first question's gain is likely the page cache warmed by the run before (not checked).
+
+Long run in the app, Qwen4 streamed (expert cache 8 GB), context 16384, one chat: "a very long story in ten chapters,
+at least 800 words each" took 1411 s, 5393 words in 10 chapters, 6.2 t/s, ended by itself; "chapters 11 to 20" wrote
+5220 words in 1901 s (5.1 t/s) until the context was full, and the hint "context full" stood below the answer. No
+guard stop, no crash in about 55 minutes.
+
+## Qwen4 with MTP (speculative decoding) on 16 GB, 2026-12-22
+
+Mac mini M4 16 GB, ggml-org/Qwen4-35B-A3B-GGUF Q4_K_M with its mtp-Qwen4-35B-A3B-Q4_0.gguf (1.09 GB, SHA-256 as on
+Hugging Face), llama-server directly, `-c 4096 --device none -ngl 0 --no-repack --no-warmup`, MTP with
+`-md <mtp> --spec-type draft-mtp`; temperature 0, seed 1, max 200 tokens, thinking off; three questions (lighthouse,
+five primes, a Python prime check).
+
+| Engine | Tokens per second | Drafts accepted | RSS |
+|---|---|---|---|
+| b13045, mmap | 5.23 / 4.36 / 4.72 | – | 10.5 GiB |
+| b13045, mmap + MTP | 2.74 / 3.45 / 3.49 | 49/207, 49/63, 131/204 | 10.3 GiB |
+| llama-stream, cache 8 GB | 3.43 / 4.11 / 5.39 | – | 6.6 GiB |
+| llama-stream + MTP | 2.04 / 1.99 / 2.02 | 47/189, 47/75, 130/204 | 6.4 GiB |
+
+MTP makes Qwen4 slower on a 16 GB Mac, by a third to a half; the answers stay the same. Likely (not shown): a model
+read from the SSD is bound by reading experts, and drafts that are thrown away cost reads as well. Not built in; worth
+measuring again on a Mac where the model fits in memory.

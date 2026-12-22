@@ -70,7 +70,7 @@ Every model gets a memory plan before it loads: on the GPU when it fits (llama.c
 <td valign="top">
 
 ### <img src="docs/icons/hard-drive.svg" width="20" height="20" alt=""> Bigger than memory
-A mixture-of-experts model that does not fit into memory runs on the CPU and reads its weights from the internal or an external drive while it answers, at full quality: Qwen3-30B-A3B (17 GiB) answers on a 16 GB Mac mini.
+A mixture-of-experts model that does not fit into memory runs on the CPU and reads its weights from the internal or an external drive while it answers, at full quality: Qwen3-30B-A3B (17 GiB) and Qwen4-35B-A3B (33 GB, also with pictures and as an agent) answer on a 16 GB Mac mini.
 
 </td>
 <td valign="top">
@@ -220,7 +220,7 @@ an engine installation runs).
   [Engadget](https://www.engadget.com/computing/macos-tahoe-is-the-end-of-the-line-for-intel-macs-113036626.html)), and the Intel
   version ends when building or testing it no longer works.
 - Nothing else: the app installs its engines itself (*Start → Engines*), at fixed, tested versions and checked by
-  their checksums: llama.cpp b9660 or b12131, chosen in the settings (about 25 MB) and, optionally for MLX models, mlx-lm 0.32.2 with its own Python (and mlx-vlm 0.7.10 for MLX models that read pictures)
+  their checksums: llama.cpp b13045 (default), b12131 or b9660, chosen in the settings (about 25 MB) and, optionally for MLX models, mlx-lm 0.32.2 with its own Python (and mlx-vlm 0.7.10 for MLX models that read pictures)
   (about 0.6 GB). Homebrew or the Mac's Python are not used; an own llama-server or Python can still be set under
   *Settings → Engines*.
 

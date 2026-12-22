@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.9.0 (2026-12-22)
+
+- Qwen4: llama.cpp b13045 is the new default engine (b12131 and b9660 can still be chosen in Settings → Engines); it
+  knows Qwen4 GGUF models (qwen4exp). The expert cache (llama-stream, for MoE models bigger than the memory) is built on
+  b13045 as well, so Qwen4-35B-A3B also runs from the SSD on a 16 GB Mac. After the update the app downloads the new
+  engine once (about 25 MB), unless engine downloads are off. A build picked under Settings → Engines stays; the
+  build saved without being picked (b9660, the default up to 0.8.0) follows the new default.
+- Memory plan: a GGUF model's vision projector (mmproj) and llama.cpp's compute buffers, which grow with the context,
+  now count. Before, a long context could start that did not fit (Ministral 3 8B at 32768 tokens on 16 GB: about 1.2 GB
+  short), and the memory guard stopped the engine in the middle of the answer.
+- Chat: when the memory guard stops the engine during an answer, the chat says so instead of "terminated".
+- A model newer than the chosen llama.cpp build (Qwen4 on b12131) gets a clear message with what to do, instead of
+  llama.cpp's "unknown pre-tokenizer type".
+- Library: a vision projector that is a dead link no longer hides its model; a projector added or replaced beside a
+  model is seen at the next scan, not only after a restart.
+
 ## 0.8.0 (2026-12-21)
 
 - Knowledge index: kept as a short list of the notes plus one file per note, so a change writes only that note again
