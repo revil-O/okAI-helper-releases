@@ -50,7 +50,7 @@ The app speaks **English** · Deutsch · Español · Português (Brasil) · Port
 <td width="33%" valign="top">
 
 ### <img src="docs/icons/messages-square.svg" width="20" height="20" alt=""> Chat
-Answers stream in as Markdown, the model's thoughts folded away, a thinking switch for models that know it, prompt profiles for recurring tasks and speech input with whisper.cpp or Parakeet. As an agent (GGUF and MLX models) it reads, searches and changes the files of one folder you choose and runs commands there on a Mac, each change and command only after your yes, commands in macOS's sandbox without network. The knowledge assistant searches your notes by meaning and by word before it answers, names the file for each statement and says so when your notes do not hold the answer; MCP programs can search a folder you share with them.
+Answers stream in as Markdown, the model's thoughts folded away, a thinking switch for models that know it, prompt profiles for recurring tasks, pictures for models with vision (GGUF with a projector, MLX; up to four a message, pasted or attached) and speech input with whisper.cpp or Parakeet. As an agent (GGUF and MLX models) it reads, searches and changes the files of one folder you choose and runs commands there on a Mac, each change and command only after your yes, commands in macOS's sandbox without network. The knowledge assistant searches your notes by meaning and by word before it answers, names the file for each statement and says so when your notes do not hold the answer; MCP programs can search a folder you share with them.
 
 </td>
 <td width="33%" valign="top">
@@ -70,7 +70,7 @@ Every model gets a memory plan before it loads: on the GPU when it fits (llama.c
 <td valign="top">
 
 ### <img src="docs/icons/hard-drive.svg" width="20" height="20" alt=""> Bigger than memory
-A mixture-of-experts model that does not fit into memory runs on the CPU and reads its weights from the drive while it answers, at full quality: Qwen3-30B-A3B (17 GiB) answers on a 16 GB Mac mini.
+A mixture-of-experts model that does not fit into memory runs on the CPU and reads its weights from the internal or an external drive while it answers, at full quality: Qwen3-30B-A3B (17 GiB) answers on a 16 GB Mac mini.
 
 </td>
 <td valign="top">

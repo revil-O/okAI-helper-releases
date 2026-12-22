@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.8.0 (2026-12-21)
+
+- Knowledge index: kept as a short list of the notes plus one file per note, so a change writes only that note again
+  and Settings reads only the list; a search no longer works out the words and vectors of every section anew (5000
+  notes: ~140 ms instead of ~600 ms a search on an M2). An index of an older version is built anew once. A `#` inside
+  a code block no longer counts as a heading.
+- Knowledge index: a note that can not be read for a moment (locked, no rights) is read again at the next search
+  instead of counting as empty until it changes; a changed note sends only its changed sections to the embedding model;
+  each section keeps its vector in memory only once (less memory with many notes).
+- Chat: when the context runs full (or the answer reaches the profile's limit) the chat says so; before, the answer
+  just stopped mid-sentence, since llama.cpp ends it without an error. A tool call cut off by it is not run. When the
+  engine ends an answer without finishing at all (stopped, out of memory), the chat says that too. Several hints of
+  one answer all stay below it, not only the last.
+- Chat agent: a tool call the model cut off (arguments that are not whole JSON) no longer breaks the chat. llama-server
+  reads the arguments of every earlier call and answered each later question with "HTTP 500: Failed to parse tool call
+  arguments as JSON"; the app now sends such a call back as valid JSON with the cut-off text, and the tool's result
+  tells the model the arguments were not JSON. Chats saved before are mended when they are sent.
+- An engine is not downloaded twice when its reinstall after an update and a click on "Reinstall" meet.
+- Windows: the check that an engine's firewall rules hold now waits up to 30 instead of 10 seconds; the first start after
+  an install could take longer and refused the engine with "network lock missing". The engine log names how long it took, also when the Engines page shows the lock as missing.
+- Chat: pictures for models with vision (GGUF with a projector, MLX vision models). Attach up to four (PNG, JPEG or GIF,
+  up to 10 MB each) with the new button or paste them into the input; they go to the engine inline (data: URL),
+  never by address; only the latest message with pictures sends them again. The saved chat keeps the words of a message, not its pictures.
+- Expert cache (Settings → Hardware): a MoE model bigger than the memory now streams its experts from an external SSD
+  too, not only from the internal one. Measured on a 16 GB Mac mini with a USB SSD: about 7 instead of 3–6 tokens per
+  second and 1–2 GB less memory when the Mac keeps other files cached; with an empty cache mapping can be faster.
+- MLX vision engine updated to mlx-vlm 0.8.4: Qwen4 MLX models (qwen4_moe) load; before, the engine stopped with
+  "Model type qwen4_moe not supported". mlx-lm does not know Qwen4 yet, so Qwen4 MLX models run in the MLX vision
+  engine, text-only versions too; without it the app says to install it. After the update the app installs the new
+  engine by itself at its next start (about 0.2 GB), unless engine downloads are off (Settings → Privacy and network); then
+  install it under Settings → Engines.
+- MLX vision engine: it now keeps to the memory plan as the MLX text engine does (wired memory up to the model's
+  budget, freed buffers up to 512 MB); before, it could take all of Metal's working set beside another model. A missing
+  engine is reported before the loaded model is unloaded.
+
 ## 0.7.1 (2026-12-05)
 
 - Updates: on macOS 26 the update in the app failed with "mount point … not found" (diskutil did not make the folder for

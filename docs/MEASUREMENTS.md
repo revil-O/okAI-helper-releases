@@ -463,6 +463,45 @@ The app's llama-stream binary, context 8192, 128 tokens per request, temperature
 - GLM-4.7-Flash Q4_K_M, three prompts (MoE in English, a Python function, a German grammar question): the same answer
   streamed (cache 8 GB) and mapped, SHA-1 of the text equal for all three; streamed 7.36–10.93, mapped 5.75–8.46 tokens/s.
 
+### Round 11: the prompt streamed and the ubatch size, model on the external SSD (Mac mini M4 16 GB), 2026-12-10
+
+Qwen/Qwen3-30B-A3B-GGUF Q4_K_M (18.56 GB, Apache-2.0, revision e4d4baf, SHA-256 0d003f66…a8f5 checked) on the FangX USB
+SSD, the test DMG's llama-stream (PR head 1248fd8), context 8192, CPU only (`--device none -ngl 0 --no-repack`), a prompt
+of 6167 tokens (230 generated sentences on MoE topics, then "summarize"; not round 8's text), 64 tokens, temperature 0,
+no prompt cache, one request per run. Question: is the slow streamed prompt (round 8) the cache read again for every
+ubatch, so that bigger ubatches would close the gap?
+
+| Run | Prompt t/s | Generation t/s | Wall | Max RSS |
+| --- | ---: | ---: | ---: | ---: |
+| stream 8 GB, `-b 2048 -ub 512` (the app's default) | 13.39 | 3.67 | 478 s | 9.43 GiB |
+| stream 8 GB, `-b 2048 -ub 2048` | 15.15 | 3.56 | 425 s | 9.13 GiB |
+| stream 8 GB, `-b 4096 -ub 4096` | 15.60 | 3.26 | 415 s | 9.08 GiB |
+| mmap, `-b 2048 -ub 512` | 19.40 | 2.81 | 341 s | 11.11 GiB |
+| mmap, `-b 2048 -ub 2048` | 22.14 | 2.74 | 302 s | 10.71 GiB |
+
+- Bigger ubatches help the stream only a little (+13 % at 2048, +16 % at 4096: about the ±20 % single runs vary by) and
+  help mmap as much (+14 %): the gap stays (stream about 0.7× mmap for the prompt). The cache read per ubatch is not
+  the main cost; open why (hit rates during the prompt would need `llama-completion -lv 4`).
+- Generation streamed stays ahead (3.3–3.7 against 2.7–2.8 t/s at 6000 tokens of context, USB SSD) with 1.6–2 GiB less
+  memory. Result: no change to the app's arguments.
+- Caveat: the second mmap run came right after the first, its page cache warm (part of its +14 %).
+
+Check against round 4 (same day, 15:07–15:22): a short prompt (472 tokens), 256 tokens, two requests per run, before
+each run 20+ GB of other files read so the page cache held no pages of the model (about 11 GiB of other files):
+
+| Run | Prompt t/s (1st / 2nd) | Generation t/s (1st / 2nd) | Max RSS | Page cache after |
+| --- | ---: | ---: | ---: | ---: |
+| stream 8 GB | 13.02 / 14.93 | 6.48 / 7.72 | 8.96 GiB | 2.24 GiB |
+| mmap | 9.39 / 12.27 | 6.07 / 5.60 | 10.78 GiB | 11.68 GiB |
+| stream 8 GB, again | 12.81 / 14.77 | 6.55 / 7.61 | 9.54 GiB | 2.16 GiB |
+| mmap, again | 9.56 / 12.01 | 3.33 / 5.23 | 10.83 GiB | 11.54 GiB |
+
+- With the page cache full of other files the stream wins from the external SSD too (generation 6.5–7.7 against
+  3.3–6.1, prompt 13–15 against 9–12 t/s), with 1–2 GiB less memory. Round 4 had mmap ahead with an almost empty page
+  cache (3.7 GiB): which one wins depends on what else the Mac keeps in memory. The app now streams from external
+  drives too when the expert cache is set (user's choice 2026-12-10).
+
+
 ## Guard monitor, step 0: per-process sources without root (Mac mini M4 16 GB), 2026-11-08
 
 plans/MONITOR_PLAN.md step 0. tools/probe/okai-probe.c (`proc_pid_rusage(RUSAGE_INFO_V4)`, built with clang, arm64,
@@ -940,3 +979,72 @@ drei Werkzeuge (`search_knowledge`, `read_file`, `list_dir`), Denken aus, je dre
 Die Aufrufe kommen als echte `tool_calls` im Stream; einmal setzte Ministral den Ordnernamen vor den Pfad
 (`Wissensordner/LIESMICH.md`), das beantwortet das Werkzeug mit einem Fehler und das Modell versucht es neu. Ergebnis:
 Der Arbeitsordner gilt jetzt auch für MLX-Modelle.
+
+## Guard after switching MLX models, 2026-12-10 (Mac mini M4 16 GB, mlx-vlm 0.8.4)
+
+Ministral-3-8B (MLX) ↔ Qwen3.5-9B-MLX-4bit, each with a picture: the first load after every switch was stopped by the
+guard ("wired 9268 MB over 8348 MB", "10123 MB over 8348 MB", "8983 MB over 8635 MB"), the second ran. Before each
+stop the pool logged "wired 1880–2209 MB not down to 0 MB after unloading". An idle MLX model is hardly wired: mlx-vlm
+and mlx-lm raise the wired limit only while they answer (`wired_limit`), so wired stood at about macOS's own 1.9–2.2 GB
+before the unload. The pool's target "reading − half the freed budget" came to 0 and the baseline lost macOS's share:
+each next model had about 2 GB less room than planned. Now the target subtracts at most what the engines held above
+the baseline (`unloadTarget`, src/main/pool.ts). The MLX → GGUF stop of the same day before (wired 9178 > 7950 MB,
+1935 MB left) has the same cause.
+Fixed in two steps: the target subtracts only what was held above the baseline, and the baseline is read before
+the unload (unloading the last engine stopped the guard, which cleared it). Check with the fix: Ministral → Qwen3.5 →
+Ministral → Qwen3.5 (MLX) → Ministral Q4_K_M (GGUF), each with a picture: all five answered, no guard stop.
+
+## Knowledge index split into parts, 2026-12-14 (MacBook Pro 13" M2 24 GB, synthetic notes)
+
+5000 notes of 4 sections (120 words each, a vocabulary of 3000 words), a stand-in embedding with 1024 random
+dimensions, a direct run of `KnowledgeIndex` under Node 26 (review 0.7.0, finding 2).
+
+| | one file (before) | list + one file per note (after) |
+|---|---|---|
+| first build | 1.2 s | 2.1 s (5000 files written) |
+| search, warm | 550–700 ms | 135–140 ms (first search 400 ms) |
+| new object (as after a restart), load and search | 0.67 s | 0.73 s |
+| Settings (`indexInfo`) | parses the whole index | 3 ms, list 374 KB |
+| one note changed, then search | whole index written again | 270 ms, one part written |
+
+The rest of a search is the cosine over all vectors and BM25 over the sections' words, both now from memory.
+
+## Knowledge index in the app, 2026-12-17 (Mac mini M4 16 GB, test build 522354c)
+
+Synthetic notes on the external SSD: 300 notes of 3 sections (900 sections), bge-m3 Q8_0 through the app's server, and
+5000 notes by word only. The app: "Rebuild index" (`agent:reindex`) in the packaged test build; the rest a direct run of
+`KnowledgeIndex` of the same commit under Node 26 (embedding model loaded already).
+
+| | result |
+|---|---|
+| app, rebuild 300 notes with vectors | 63 s (model loaded on the CPU first), main process 207 → 224 MB, index 5.9 MB |
+| build 300 notes, model loaded | 26 s, 900 sections embedded |
+| search, warm (5 questions) | 20–23 ms (first 106 ms) |
+| one note changed (a section added) | 25 ms, 1 section embedded (the other 3 kept their vectors) |
+| note unreadable (no rights) | 5 ms, skipped; readable again: read and its new section embedded |
+| new object (as after a restart), load and search | 47 ms, only the question embedded |
+| 5000 notes by word: build | 1.6 s |
+| 5000 notes by word: search, warm | 67–73 ms (first 142 ms) |
+| 5000 notes by word: new object, load and search | 247 ms, process 296 MB (heap 104 MB) |
+
+## Qwen4-35B-A3B streamed on 16 GB, 2026-12-19 (Mac mini M4 16 GB, research)
+
+llama-stream ported to llama.cpp b13045 (PR #25294 by hand onto the version that knows Qwen4, llama.cpp PR #33626;
+patch on branch versuch/llama-stream-qwen4, tools/moestream/llama-b13045-pr25294-qwen4.patch). Qwen4-35B-A3B Q4_K_M from
+ggml-org (3 parts, 33 GB, SHA-256 checked) on the external SSD, the app's stream flags: `--device none -ngl 0
+--no-repack --moe-stream-cache 8 --moe-stream-direct --no-warmup`, context 8192, thinking off, streamed requests.
+
+| | Qwen4-35B-A3B Q4_K_M (33 GB) | Qwen3-30B-A3B Q4_K_M (same engine) |
+|---|---|---|
+| load | 9 s | 5 s |
+| fact question (first request) | right, 3.2 tokens/s, first token 10.4 s | right, 4.6 tokens/s, first token 16.5 s |
+| ~200 words | 5.3 tokens/s | 11.2 tokens/s |
+| tool call, 3 times | read_file with whole JSON arguments 3 of 3, 4.1–6.9 tokens/s (first 27.7 s: the tool prompt's prefill) | 3 of 3, 2.2–4.8 tokens/s |
+| second round with a tool result | right answer | right answer |
+| max RSS / wired | 7.6 GB / 1.7 GiB | 10.0 GB / 1.8 GiB |
+
+- Qwen4 runs on a 16 GB Mac at twice the memory, streamed; no cut-off tool-call arguments here (the M5 report stays open).
+- Qwen3-30B-A3B still runs with the ported engine. Its speeds are not comparable with the 2026-11-07 rounds (other
+  prompts, a long-running test app beside it): a like-for-like run against the old binary is still to do.
+- Single runs, no repetition: ±20 % as before.
+
