@@ -1106,3 +1106,74 @@ five primes, a Python prime check).
 MTP makes Qwen4 slower on a 16 GB Mac, by a third to a half; the answers stay the same. Likely (not shown): a model
 read from the SSD is bound by reading experts, and drafts that are thrown away cost reads as well. Not built in; worth
 measuring again on a Mac where the model fits in memory.
+
+## How far the context goes on 16 GB, 2026-12-22
+
+Mac mini M4 16 GB, okAI-helper 0.9.0 (release DMG, b13045), the app's own server. Per model and context length: the
+memory plan, then one question with the context filled to about 90 % (German filler text), a code word at its start
+asked for at its end, temperature 0, thinking off, streamed; wired memory read every 5 s.
+
+| Model | Context | Plan | Filled | Time | Prompt t/s | Code word | Wired peak |
+|---|---|---|---|---|---|---|---|
+| Ministral 3 8B Q4_K_M GGUF | 16384 | GPU 9.3 GB | 15067 (92 %) | 107 s | 156 | right | 10.2 GiB |
+| Ministral 3 8B Q4_K_M GGUF | 32768 | GPU 11.7 GB | 29009 (89 %) | 244 s | 121 | right | 12.5 GiB |
+| Ministral 3 8B Q4_K_M GGUF | 65536 | refused (15.6 GB) | | | | | |
+| Ministral 3 8B Q4_K_M GGUF, KV q8_0 | 65536 | GPU 12.7 GB | 58514 (89 %) | 799 s | 75 | right | 13.4 GiB |
+| Ministral 3 8B Q4_K_M GGUF, KV q8_0 | 131072 | refused (16.2 GB) | | | | | |
+| Qwen3-8B Q4_K_M GGUF | 16384 | GPU 8.4 GB | 14781 (90 %) | 101 s | 161 | right | 8.7 GiB |
+| Qwen3-8B Q4_K_M GGUF | 32768 | GPU 11.0 GB | 29521 (90 %) | 243 s | 123 | right | 11.3 GiB |
+| Qwen3-8B Q4_K_M GGUF | 40960 (trained) | GPU 12.3 GB | 36906 (90 %) | 344 s | 108 | right | 12.6 GiB |
+| Qwen3-8B, 110 % | 40960 | | | | | HTTP 400 "exceeds the available context size" | |
+| Ministral 3 8B 4bit MLX (vision) | 32768 | GPU 10.3 GB | 30911 (94 %) | 226 s | 145 | right | 12.0 GiB |
+| Qwen3.5-9B 4bit MLX | 32768 | GPU 10.4 GB | 28421 (87 %) | 153 s | 205 | right | 11.1 GiB |
+| Qwen3.5-9B 4bit MLX | 65536 | refused (15.0 GB) | | | | | |
+| Qwen3-4B 4bit MLX | 16384 | GPU 4.9 GB | 14921 (91 %) | 62 s | | right, guard stopped once | 12.5 GiB |
+| Qwen3-4B 4bit MLX | 32768 | GPU 7.4 GB | 29529 (90 %) | 151 s | | right, guard stopped once | 8.8 GiB |
+| Qwen3-4B 4bit MLX | 40960 | GPU 8.7 GB | | 217 s | | empty answer: Metal "Insufficient Memory" in mlx-lm | 9.9 GiB |
+| Qwen4-35B-A3B Q4_K_M, streamed | 32768 | CPU stream | 28433 (87 %) | 717 s | 42 | right | 7.4 GiB |
+| Qwen4-35B-A3B | 65536 / 131072 | CPU stream | (not filled: about 30 and 60 minutes of prompt) | | | | |
+| Qwen4-35B-A3B | 262144 | refused (contextTooBig) | | | | | |
+
+On 16 GB llama.cpp models reach their plan's limit and answer right at about 90 % of it (Qwen3-8B its trained 40960,
+Ministral 32768, 65536 with a q8_0 KV cache); a prompt longer than the context is refused cleanly. MLX does not hold to
+the set context (Qwen3-4B answered a prompt of 125 % of 16384 in an earlier run) and needs much more memory for a long
+prompt than the plan counts: the guard stopped it, at 40960 Metal ran out and the API got an empty answer. The plan counts
+Qwen4's KV cache for all 40 layers, though only every fourth has full attention (config layer_types): likely why it
+refuses 262144 (not measured).
+
+## mlx-lm's memory with a long prompt, 2026-12-22
+
+Mac mini M4 16 GB, Qwen3-4B 4bit (2.11 GiB weights). mlx-lm 0.32.2 alone (`generate_step`, `mx.get_peak_memory()`):
+3.73 / 4.80 / 5.98 / 7.12 / 8.30 GiB at 8192 / 16384 / 24576 / 32768 / 40960 prompt tokens, the same with a prefill
+step of 512 instead of 2048. Its server (the app's runtimes/mlx/server.py, `--prompt-cache-bytes 0`), one request on a
+fresh server, wired memory above the 1.67 GiB macOS held before:
+
+| Prompt tokens | Wired above base |
+|---|---|
+| 9775 | 4.89 GiB |
+| 19525 | 7.56 GiB |
+| 29275 | 10.16 GiB |
+| about 39000 | the server closed the connection (Metal out of memory) |
+
+0.27 MB a token above the weights, 1.85 times the KV cache (0.147 MB a token); prompt concurrency 8 or 1 and a
+prefill step of 512 made no difference (12.9 GiB wired at 33025 tokens each). Before, mlx-lm also kept the KV caches of
+up to 10 earlier prompts without a size limit (`--prompt-cache-size 10`, no `--prompt-cache-bytes`). The app now
+counts 1.85 times the KV cache for MLX, bounds mlx-lm's prompt cache by the plan and refuses a prompt longer than the
+planned context. With that Qwen3-4B runs at 32768, and 40960 is refused by the plan instead of crashing.
+
+## The agent with and without its reasoning between tool steps, 2026-12-22
+
+Mac mini M4 16 GB, Qwen3-8B Q4_K_M (b13045) through the app's server, thinking on, temperature 0.6, seed per round,
+an own tool loop (list_dir, read_file, search) over a small project of six files, four questions that need two to six
+tool calls. A: the assistant's turns sent back with their text only (as the app does), B: with `reasoning_content` as
+Qwen advises for tool calls within one question. Three runs each; with the fixed seeds they gave the same results, so
+these are four samples per variant.
+
+| | Right | Tool steps | Prompt tokens | Completion tokens |
+|---|---|---|---|---|
+| A, text only | 9 of 12 | 36 | 19350 | 27129 |
+| B, with reasoning | 9 of 12 | 48 | 95208 | 25113 |
+
+The same answers, but B read about five times the prompt tokens and made more tool calls. The app keeps sending the
+text only.
+

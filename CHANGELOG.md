@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.9.1 (2026-12-22)
+
+- MLX with a long prompt: mlx-lm's server needs about 1.85 times its KV cache while it reads a prompt, and it kept the
+  caches of up to ten earlier prompts without a size limit; the memory plan now counts that, bounds the prompt cache,
+  and a prompt longer than the set context is refused as with llama.cpp. Before, a long chat could end empty in the
+  middle (Metal out of memory) or the memory guard stopped the engine (Qwen3-4B at 40960 tokens on 16 GB).
+- Memory plan for hybrid models (Qwen4, Qwen3.5): the KV cache counts only the layers with full attention (one in four),
+  so much longer contexts are allowed (Qwen4-35B-A3B: 262144 tokens on a 16 GB Mac).
+- Chat: a question that no longer fits into the context with the conversation before it gets a clear hint instead of
+  the engine's "exceeds the available context size".
+
 ## 0.9.0 (2026-12-22)
 
 - Qwen4: llama.cpp b13045 is the new default engine (b12131 and b9660 can still be chosen in Settings → Engines); it
