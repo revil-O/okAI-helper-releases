@@ -50,7 +50,7 @@ The app speaks **English** · Deutsch · Español · Português (Brasil) · Port
 <td width="33%" valign="top">
 
 ### <img src="docs/icons/messages-square.svg" width="20" height="20" alt=""> Chat
-Answers stream in as Markdown, the model's thoughts folded away, a thinking switch for models that know it, prompt profiles for recurring tasks, pictures for models with vision (GGUF with a projector, MLX; up to four a message, pasted or attached) and speech input with whisper.cpp or Parakeet. As an agent (GGUF and MLX models) it reads, searches and changes the files of one folder you choose and runs commands there on a Mac, each change and command only after your yes, commands in macOS's sandbox without network. The knowledge assistant searches your notes by meaning and by word before it answers, names the file for each statement and says so when your notes do not hold the answer; MCP programs can search a folder you share with them.
+Answers stream in as Markdown, the model's thoughts folded away, a thinking switch for models that know it (with the thinking levels the model's own chat template allows, for Qwen4 low, high, very high and off), prompt profiles for recurring tasks, pictures for models with vision (GGUF with a projector, MLX; up to four a message, pasted or attached) and speech input with whisper.cpp or Parakeet. As an agent (GGUF and MLX models) it reads, searches and changes the files of one folder you choose and runs commands there on a Mac, each change and command only after your yes, commands in macOS's sandbox without network; control tokens in what it reads (files, command output, notes) are defused, so foreign text cannot pose as a message of the system. The knowledge assistant searches your notes by meaning and by word before it answers, names the file for each statement and says so when your notes do not hold the answer; MCP programs can search a folder you share with them.
 
 </td>
 <td width="33%" valign="top">
@@ -96,7 +96,7 @@ A request loads the model it names; a model without requests is unloaded after a
 <td valign="top">
 
 ### <img src="docs/icons/download.svg" width="20" height="20" alt=""> Downloads you can follow
-Every search hit says whether it runs on this Mac and, if not, why and what to take instead. Downloads resume, are checked by their SHA-256 and have a page of their own with an icon in the status bar. At start the app checks the Mac itself and says what to do.
+Every search hit says whether it runs on this Mac and, if not, why and what to take instead; LoRA adapters, drafts, projectors and other files beside the models do not count as models. Each hit shows its quantizations; the search filters by one (size and "runs here" then count its file) and sorts by downloads, likes, size or quantization. Downloads resume, are checked by their SHA-256 and have a page of their own with an icon in the status bar. At start the app checks the Mac itself and says what to do.
 
 </td>
 <td valign="top">
