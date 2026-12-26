@@ -55,29 +55,12 @@ the program's device and as `/v1/…` from 127.0.0.1 (the tool itself).
 
 ## Programs
 
-Tested by us: **MCP Inspector** and **Claude Code**. The others follow their makers' documentation (linked) and were
+Tested by us: **MCP Inspector**. The others follow their makers' documentation (linked) and were
 not tested here; their forms change now and then.
 
-### Claude Code
+### VS Code
 
-```bash
-claude mcp add --transport http okai http://127.0.0.1:1235/mcp \
-  --header "Authorization: Bearer <token>"
-```
-
-`--scope user` makes it available in every project, `--scope project` writes a `.mcp.json` for the project. In a
-`.mcp.json` the token can come from an environment variable instead of the file:
-
-```json
-{ "mcpServers": { "okai": { "type": "http", "url": "http://127.0.0.1:1235/mcp",
-  "headers": { "Authorization": "Bearer ${OKAI_TOKEN}" } } } }
-```
-
-`"type": "http"` is required. Source: [Claude Code, MCP](https://code.claude.com/docs/en/mcp).
-
-### VS Code (GitHub Copilot)
-
-The current form is a `~/.copilot/mcp-config.json` (for all projects) or a `.mcp.json` in the workspace:
+The current form is a `.mcp.json` in the workspace:
 
 ```json
 { "mcpServers": { "okai": { "type": "http", "url": "http://127.0.0.1:1235/mcp",
@@ -86,36 +69,6 @@ The current form is a `~/.copilot/mcp-config.json` (for all projects) or a `.mcp
 
 The older `.vscode/mcp.json` (with `servers` and `inputs`) is deprecated and, according to the documentation, goes away
 in February 2027. Source: [VS Code, MCP configuration](https://code.visualstudio.com/docs/agents/reference/mcp-configuration).
-
-### Cursor
-
-`~/.cursor/mcp.json` (all projects) or `.cursor/mcp.json` (one project):
-
-```json
-{ "mcpServers": { "okai": { "url": "http://127.0.0.1:1235/mcp",
-  "headers": { "Authorization": "Bearer ${env:OKAI_TOKEN}" } } } }
-```
-
-Source: [Cursor, MCP](https://cursor.com/docs/context/mcp).
-
-### Continue
-
-A file in `.continue/mcpServers/` of the workspace, e.g. `okai.yaml`:
-
-```yaml
-name: okAI-helper
-version: 0.0.1
-schema: v1
-mcpServers:
-  - name: okAI-helper
-    type: streamable-http
-    url: http://127.0.0.1:1235/mcp
-    requestOptions:
-      headers:
-        Authorization: "Bearer <token>"
-```
-
-Source: [Continue, MCP](https://docs.continue.dev/customize/deep-dives/mcp).
 
 ### LM Studio (0.3.17 or newer)
 
@@ -133,14 +86,6 @@ Source: [LM Studio, MCP](https://lmstudio.ai/docs/app/mcp).
 As admin: Settings → Integrations → External Tool Servers → **+ Add Connection**, type **MCP (Streamable HTTP)**, the
 address, Auth **Bearer** and the token as *Key*. Open WebUI connects from its server: in Docker the address is
 `http://host.docker.internal:1235/mcp`. Source: [Open WebUI, MCP](https://docs.openwebui.com/features/extensibility/mcp).
-
-### Claude Desktop
-
-Claude Desktop's *custom connectors* are reached from Anthropic's cloud: they need an address on the public internet
-over HTTPS, so they can not reach a server on your Mac or in your network. For a local HTTP server there is the
-third-party bridge [mcp-remote](https://github.com/geelen/mcp-remote) (not by Anthropic, not tested here). Sources:
-[custom connectors](https://support.claude.com/en/articles/11175166-getting-started-with-custom-connectors-using-remote-mcp),
-[local MCP servers](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop).
 
 ## When something does not work
 
