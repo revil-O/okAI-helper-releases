@@ -225,20 +225,20 @@
   The confirmation shows the whole command, wrapped; commands with control, direction or invisible characters are
   refused. Links in an agent's answer show their address. On Windows, reserved names (`CON`, `NUL`, `COM1` …) and names
   ending in a space or period are refused.
-- Server log and statistics: on `/v1/messages` (Claude Code) the prompt tokens taken from llama.cpp's cache count too,
-  as `prompt_tokens` do on the OpenAI endpoints (llama.cpp reports them apart in Anthropic's format).
-- Server page: the token hint names `x-api-key` too (Anthropic's clients such as Claude Code), 5 languages.
+- Server log and statistics: on `/v1/messages` the prompt tokens taken from llama.cpp's cache count too,
+  as `prompt_tokens` do on the OpenAI endpoints (llama.cpp reports them apart in the Messages API format).
+- Server page: the token hint names `x-api-key` too, 5 languages.
 - Hugging Face search: MTP heads stored apart under a model's name (such as `…-FastMTP-32K.gguf`, 0.9 GB beside a 27B
   model) no longer make the model look small; the details read the file header (fewer tensors than layers, or Gemma 4's
   assistant) and mark such files as draft heads. Whole models named `…-MTP.gguf` stay models.
 
 ## 0.5.2 (2026-12-01)
 
-- Server: Claude Code works with a local GGUF model. `POST /v1/messages` and `/v1/messages/count_tokens` (Anthropic's
+- Server: the Messages API with a local GGUF model. `POST /v1/messages` and `/v1/messages/count_tokens` (Messages API
   format) go to llama.cpp with loading on demand, `ttl`/`keep_alive` and the server log as the other endpoints; the
   token is also taken as `x-api-key`; an MLX model is refused with a clear message before it loads; errors come in
-  Anthropic's format; pictures and documents by address are refused. Guide: docs/CLAUDE_CODE.md (also on the website).
-- Server log: a request with Anthropic's `x-api-key` now counts as "Token right" or "Wrong token".
+  that API's format; pictures and documents by address are refused.
+- Server log: a request with `x-api-key` now counts as "Token right" or "Wrong token".
 
 ## 0.5.1 (2026-11-29)
 
@@ -344,8 +344,7 @@
   MCP prompts. Speaks both MCP generations on one address, 2025-11-25 and 2026-07-28 (official TypeScript SDK 2.4.0).
   Checked with the MCP Inspector in both generations and with a real MCP program; a device that is not allowed gets 403.
   Tips: a new entry "MCP server" and a step-by-step guide "MCP step by step" in five languages: the five steps with
-  the port that is set, examples for MCP Inspector, Claude Code, VS Code, Cursor, Continue, LM Studio, Open WebUI and
-  Claude Desktop, and what 401, 403, 404 and other answers mean. The full guide is in docs/MCP.md.
+  the port that is set, examples for MCP Inspector, VS Code, LM Studio and Open WebUI, and what 401, 403, 404 and other answers mean. The full guide is in docs/MCP.md.
 
 ## 0.1.2 (2026-11-21)
 

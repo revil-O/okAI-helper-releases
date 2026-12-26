@@ -360,14 +360,13 @@ Tools: `list_models`, `ask_model` (a question to a model, optionally with a prom
 profiles also come as MCP prompts. Check it with the official MCP Inspector:
 `npx @modelcontextprotocol/inspector --cli http://127.0.0.1:1235/mcp --transport http --header "Authorization: Bearer <token>" --method tools/list`.
 
-Step by step, with examples for Claude Code, VS Code, Cursor, Continue, LM Studio and Open WebUI and help when
+Step by step, with examples for VS Code, LM Studio and Open WebUI and help when
 something does not work: [docs/MCP.md](docs/MCP.md) ([Deutsch](docs/MCP.de.md)).
 
-### Claude Code with a local model
+### Messages API
 
-`POST /v1/messages` (and `/v1/messages/count_tokens`) speaks Anthropic's format, so Claude Code can work with a GGUF
-model on your Mac (`ANTHROPIC_BASE_URL=http://127.0.0.1:1235`, the token as `ANTHROPIC_AUTH_TOKEN`). Setup, honest
-expectations and help: [docs/CLAUDE_CODE.md](docs/CLAUDE_CODE.md) ([Deutsch](docs/CLAUDE_CODE.de.md)).
+`POST /v1/messages` (and `/v1/messages/count_tokens`) speaks the Messages API format, so programs that use it can work
+with a GGUF model on your Mac: base address `http://127.0.0.1:1235`, the server's token as key.
 
 ## Licence
 
